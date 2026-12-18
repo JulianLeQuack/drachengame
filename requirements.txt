@@ -12,9 +12,9 @@ docopt-ng==0.9.0 \
     --hash=sha256:91c6da10b5bb6f2e9e25345829fb8278c78af019f6fc40887ad49b060483b1d7 \
     --hash=sha256:bfe4c8b03f9fca424c24ee0b4ffa84bf7391cb18c29ce0f6a8227a3b01b81ff9
     # via gdtoolkit
-gdtoolkit==4.3.3 \
-    --hash=sha256:0296f4f2211668ddcb827455d58eda00a3fc4d334fea8da2f9da49c5578d77fa \
-    --hash=sha256:f17089c3e33d0053ab229a637a9faabc0fb8ebb07412fe719ed00b2e66adc343
+gdtoolkit==4.8.0 \
+    --hash=sha256:357813d4802f12284451ed242ced779a5f11682f0310879e40149729d6812d61 \
+    --hash=sha256:b11d8fe5549d1b31361e323d51d5a5bb359010c12f3a3472c3c838fb0eee90fb
     # via -r requirements.in
 lark==1.2.2 \
     --hash=sha256:c2276486b02f0f1b90be155f2c8ba4a8e194d42775786db622faccd652d8e80c \
@@ -230,6 +230,4 @@ six==1.17.0 \
 setuptools==80.10.2 \
     --hash=sha256:8b0e9d10c784bf7d262c4e5ec5d4ec94127ce206e8738f29a437945fbc219b70 \
     --hash=sha256:95b30ddfb717250edb492926c92b5221f7ef3fbcc2b07579bcd4a27da21d0173
-    # via
-    #   -r requirements.in
-    #   gdtoolkit
+    # via -r requirements.in
