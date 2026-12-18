@@ -21,7 +21,12 @@ apk=build/drachengame-debug.apk
 build/godot --headless --path . --export-debug Android "$apk"
 tools=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
 "$tools/apksigner" verify --print-certs "$apk" | tee build/certs.log
-grep -Fx 'Signer #1 certificate SHA-256 digest: f036565ef1350ae653f0abed2b39e7e3814b0a53752f39d86a52e662211d9f44' build/certs.log
+# Build Tools 35 und 37 verwenden unterschiedliche Präfixe für den Signierer.
+digest=$(awk '/certificate SHA-256 digest:/ {print $NF}' build/certs.log | sort -u)
+if [[ $digest != f036565ef1350ae653f0abed2b39e7e3814b0a53752f39d86a52e662211d9f44 ]]; then
+  echo "Unerwartetes Debug-Zertifikat" >&2
+  exit 1
+fi
 "$tools/aapt" dump badging "$apk" > build/badging.log
 grep -F "package: name='com.drachengame.prototype'" build/badging.log | grep -F "versionCode='${APK_CODE:-1}'" | grep -F "versionName='${APK_VERSION:-0.1.0}'"
 grep -Ex "native-code: 'arm64-v8a'[[:space:]]*" build/badging.log
