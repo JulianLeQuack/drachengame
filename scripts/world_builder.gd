@@ -9,15 +9,15 @@ const DOOR_W := 1.6
 const DOOR_H := 2.3
 const SPAWN := Vector3(0, 0.1, 8)
 
-const C_GROUND := Color("5d7f3a")
-const C_PATH := Color("8a7556")
+const C_GROUND := Color("88a958")
+const C_PATH := Color("d6ae76")
 const C_FENCE := Color("6b5a45")
-const C_WALL_A := Color("a89b86")
-const C_WALL_B := Color("8f7f6a")
-const C_WALL_C := Color("9a8b78")
-const C_ROOF := Color("7a3b2e")
+const C_WALL_A := Color("ffe1ad")
+const C_WALL_B := Color("e9b880")
+const C_WALL_C := Color("f1cd98")
+const C_ROOF := Color("b55139")
 const C_FLOOR := Color("8a6a45")
-const C_WOOD := Color("5a4330")
+const C_WOOD := Color("63412f")
 const C_STONE := Color("77777a")
 const C_LEAF := Color("3e6b2c")
 
@@ -34,6 +34,18 @@ static func build() -> Node3D:
 	world.name = "World"
 	_environment(world)
 	_ground_and_fence(world)
+	Builder.box(world, "CrossPath", Vector3(20, 0.03, 2), Vector3(0, 0.015, 0), C_PATH, false)
+	for house in HOUSES:
+		if house[5]:
+			var end: float = house[1].z + house[3] / 2
+			Builder.box(
+				world,
+				house[0] + "Path",
+				Vector3(2, 0.034, -end),
+				Vector3(house[1].x, 0.017, end / 2),
+				C_PATH,
+				false
+			)
 	for h in HOUSES:
 		_house(world, h[0], h[1], h[2], h[3], h[4], h[5])
 	_props(world)
@@ -43,7 +55,7 @@ static func build() -> Node3D:
 static func _environment(world: Node3D) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("8fb8d8")
+	env.background_color = Color("91cff2")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("9aa4b0")
 	env.ambient_light_energy = 0.8
@@ -91,6 +103,7 @@ static func _house(
 	root.position = center
 	world.add_child(root)
 	var h := WALL_H
+	_trim(root, w, d, has_door)
 	var t := WALL_T
 	Builder.box(root, "WallBack", Vector3(w, h, t), Vector3(0, h / 2, -d / 2), wall_color)
 	Builder.box(root, "WallLeft", Vector3(t, h, d), Vector3(-w / 2, h / 2, 0), wall_color)
@@ -160,6 +173,7 @@ static func _props(world: Node3D) -> void:
 	Builder.cylinder(world, "WellRing", 0.8, 0.9, Vector3(3, 0.45, 2), C_STONE, true)
 	Builder.box(world, "WellRoof", Vector3(1.8, 0.15, 1.2), Vector3(3, 2.2, 2), C_ROOF, false)
 	Builder.box(world, "WellPostL", Vector3(0.12, 1.4, 0.12), Vector3(2.2, 1.55, 2), C_WOOD, false)
+	Builder.box(world, "WellPostR", Vector3(0.12, 1.4, 0.12), Vector3(3.8, 1.55, 2), C_WOOD, false)
 	# Kisten
 	Builder.box(world, "Crate1", Vector3(0.9, 0.9, 0.9), Vector3(-3, 0.45, 3), C_WOOD)
 	Builder.box(world, "Crate2", Vector3(0.9, 0.9, 0.9), Vector3(-2.1, 0.45, 3.4), C_FLOOR)
@@ -179,3 +193,55 @@ static func _props(world: Node3D) -> void:
 		cone.rings = 1
 		Builder.mesh_node(world, "Crown%d" % i, cone, Vector3(p.x, 4.0, p.y), C_LEAF)
 		i += 1
+
+
+# Eine Oberfläche pro Haus für alle farbigen Zierleisten und Fenster.
+static func _detail(st: SurfaceTool, pos: Vector3, size: Vector3, color: Color) -> void:
+	var box := BoxMesh.new()
+	box.size = size
+	var arrays := box.get_mesh_arrays()
+	st.set_color(color.srgb_to_linear())
+	for index in arrays[Mesh.ARRAY_INDEX]:
+		st.set_normal(arrays[Mesh.ARRAY_NORMAL][index])
+		st.add_vertex(pos + arrays[Mesh.ARRAY_VERTEX][index])
+
+
+static func _trim(root: Node3D, w: float, d: float, open: bool) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var z := d / 2 + 0.15
+	var accent := Color("32746d") if root.position.x < 0 else Color("ad5036")
+	_detail(st, Vector3(0, 2.88, z), Vector3(w + 0.32, 0.24, 0.2), C_WOOD)
+	for side: int in [-1, 1]:
+		var edge := side * w / 2
+		_detail(st, Vector3(edge, 1.5, z), Vector3(0.26, 3, 0.18), C_WOOD)
+		_detail(st, Vector3(edge, 2.88, 0), Vector3(0.36, 0.24, d + 0.3), C_WOOD)
+		var x := side * (w + DOOR_W) / 4
+		var p := Vector3(x, 1.55, z)
+		_detail(st, p, Vector3(1.12, 1.32, 0.1), C_WOOD)
+		_detail(st, p + Vector3(0, 0, 0.05), Vector3(0.94, 1.14, 0.06), Color("52758a"))
+		_detail(st, p + Vector3(0, 0, 0.1), Vector3(0.07, 1.18, 0.06), C_WOOD)
+		_detail(st, p + Vector3(0, 0, 0.1), Vector3(1, 0.07, 0.06), C_WOOD)
+		_detail(st, p + Vector3(0, -0.68, 0.08), Vector3(1.32, 0.12, 0.3), C_STONE)
+		for s: int in [-1, 1]:
+			_detail(st, p + Vector3(s * 0.81, 0, 0), Vector3(0.43, 1.27, 0.08), accent)
+		if open:
+			_detail(
+				st, Vector3(side * (DOOR_W / 2 + 0.09), 1.15, z), Vector3(0.18, 2.3, 0.15), C_WOOD
+			)
+	if open:
+		_detail(st, Vector3(0, 2.4, z), Vector3(2.2, 0.2, 0.18), C_WOOD)
+		var bed := Vector3(-w / 2 + 0.9, 0.52, -d / 2 + 1.3)
+		_detail(st, bed + Vector3(0, 0, 0.25), Vector3(1.02, 0.08, 1.5), accent)
+		_detail(st, bed + Vector3(0, 0.05, -0.68), Vector3(0.78, 0.16, 0.41), Color("fff1ce"))
+		for i in range(4):
+			_detail(
+				st,
+				Vector3(w / 2 - 0.76, 0.3 + i * 0.4, -d / 2 + 1),
+				Vector3(0.05, 0.28, 1.08),
+				Color("38261f")
+			)
+	var trim := Builder.mesh_node(root, "Trim", st.commit(), Vector3.ZERO, Color.WHITE)
+	var material := Builder.mat(Color.WHITE).duplicate() as StandardMaterial3D
+	material.vertex_color_use_as_albedo = true
+	trim.material_override = material
