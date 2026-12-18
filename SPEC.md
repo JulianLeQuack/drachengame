@@ -74,7 +74,7 @@ Soll jeweils beobachtbar; „Test“ = automatisiert (headless, `bash scripts/ch
 **Negativfälle:** A6, A8, A9, A10, A16 (Haus C), A18, A21, A32 sowie fehlende Szenen/Skripte (A1/A2 schlagen mit Exit ≠ 0 fehl).
 
 # Reproduktion
-- **Laufzeit:** Godot 4.4.1-stable (Linux-Binary, SHA512 in `scripts/check.sh` geprüft, Download von GitHub-Releases), Python 3 + `requirements.txt` (mit Hashes) für gdtoolkit, `xvfb-run` für die Render-Messung (sonst übersprungen).
+- **Laufzeit:** Godot 4.4.1-stable (Linux-Binary, SHA512 in `scripts/check.sh` geprüft, Download von GitHub-Releases), Python 3 + `requirements.txt` (mit Hashes) für gdtoolkit, `xvfb-run` oder ein Display mit OpenGL für GLB-Import und Render-Messung.
 - **Installation/Tests/Build:** `bash scripts/check.sh` (Godot laden, Lint, Import, Headless-Tests A2–A11 und Modelltests, Render-Messung; Android-Export nur mit `EXPORT_ANDROID=1`, `ANDROID_SDK_ROOT` und Export-Templates).
 - **Start Desktop:** `build/godot --path .` (WASD, Maus ziehen = Touch-Emulation: linke Hälfte Joystick, rechte Hälfte Kamera). Screenshots: `xvfb-run -a build/godot --path . --rendering-driver opengl3 -s tests/render_check.gd -- ordner`.
 - **Start Android:** Godot-Editor 4.4.1 mit Android-Export-Templates und SDK, Preset „Android“ (`export_presets.cfg`, arm64, ohne Secrets) → Debug-APK (A12/A13).
