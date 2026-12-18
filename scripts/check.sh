@@ -54,13 +54,9 @@ else
 fi
 
 echo "== 6/6 Android-Export (A13) =="
-if [ -n "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}" ] && [ -n "${EXPORT_ANDROID:-}" ]; then
-  "$GODOT" --headless --path . --export-debug "Android" build/drachengame-debug.apk
-  size=$(stat -c %s build/drachengame-debug.apk)
-  [ "$size" -lt 52428800 ] || { echo "APK >= 50 MB" >&2; exit 1; }
-  echo "APK ok: ${size} Bytes"
+if [[ ${EXPORT_ANDROID:-0} == 1 ]]; then
+  bash scripts/export_android.sh
 else
-  echo "Export übersprungen (EXPORT_ANDROID=1 und ANDROID_SDK_ROOT nötig). A13 bleibt dann ungeprüft." >&2
+  echo "Android-Export übersprungen (EXPORT_ANDROID=1 nötig)." >&2
 fi
-
 echo "ALLE CHECKS OK"
