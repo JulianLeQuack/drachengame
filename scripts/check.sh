@@ -61,6 +61,10 @@ else
 fi
 if grep -q "^SHADER ERROR" build/import.log; then exit 1; fi
 if grep -qE "^(SCRIPT )?ERROR" build/import.log; then exit 1; fi
+"$GODOT" --headless --fixed-fps 60 --path . -s tests/axe_test.gd 2>&1 | tee build/axe.log
+grep -q "^AXE: OK" build/axe.log
+if grep -qE "^(SCRIPT )?ERROR" build/axe.log; then exit 1; fi
+
 LOG="build/test.log"
 "$GODOT" --headless --fixed-fps 60 --audio-driver Dummy --path . -s tests/run_tests.gd 2>&1 | tee "$LOG"
 grep -q "^TESTS: OK" "$LOG" || { echo "Tests nicht erfolgreich" >&2; exit 1; }
