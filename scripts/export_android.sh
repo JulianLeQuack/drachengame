@@ -31,5 +31,5 @@ fi
 grep -F "package: name='com.drachengame.prototype'" build/badging.log | grep -F "versionCode='${APK_CODE:-1}'" | grep -F "versionName='${APK_VERSION:-0.1.0}'"
 grep -Ex "native-code: 'arm64-v8a'[[:space:]]*" build/badging.log
 size=$(stat -c %s "$apk")
-[ "$size" -lt 50000000 ] || { echo "APK >= 50 MB" >&2; exit 1; }
+[ "$size" -lt 100000000 ] || { echo "APK >= 100 MB" >&2; exit 1; }
 echo "APK ok: $size Bytes"

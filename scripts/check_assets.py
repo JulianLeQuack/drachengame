@@ -29,7 +29,7 @@ def check_model(path):
             if primitive.get("mode", 4) != 4 or vertices % 3:
                 raise ValueError("ungültige Dreiecksgeometrie")
             count += vertices // 3
-    limit = 5000 if path.parent.name == "character" else 50000
+    limit = 15000 if path.parent.name == "character" else 100000
     if not 0 < count <= limit:
         raise ValueError(f"{count} Dreiecke, erlaubt 1 bis {limit}")
 

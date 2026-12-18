@@ -31,8 +31,8 @@ if [ ! -x build/venv/bin/gdlint ]; then
 fi
 
 echo "== 3/6 Format und Lint =="
-build/venv/bin/gdformat --check scripts tests
-build/venv/bin/gdlint scripts tests
+build/venv/bin/gdformat --check scripts tests tools
+build/venv/bin/gdlint scripts tests tools
 
 echo "== 4/6 OpenGL-Import und Headless-Tests =="
 # Godot 4.4.1 benötigt beim GLB-Erstimport einen Grafiktreiber.
@@ -44,19 +44,32 @@ elif [[ -z ${DISPLAY:-} && -z ${WAYLAND_DISPLAY:-} ]]; then
   exit 1
 fi
 "${display[@]}" "$GODOT" --audio-driver Dummy --rendering-driver opengl3 --import --path . 2>&1 | tee build/import.log
-if grep -qE "^(SCRIPT )?ERROR" build/import.log; then exit 1; fi
+if grep -qE "^(SCRIPT |SHADER )?ERROR" build/import.log; then exit 1; fi
 LOG="build/test.log"
 "$GODOT" --headless --fixed-fps 60 --audio-driver Dummy --path . -s tests/run_tests.gd 2>&1 | tee "$LOG"
 grep -q "^TESTS: OK" "$LOG" || { echo "Tests nicht erfolgreich" >&2; exit 1; }
-if grep -qE "^(SCRIPT )?ERROR|^WARNING" "$LOG"; then
+if grep -qE "^(SCRIPT |SHADER )?ERROR|^WARNING" "$LOG"; then
   echo "Fehler/Warnungen im Godot-Log" >&2
   exit 1
 fi
 
-echo "== 5/6 Render-Messung (OpenGL unter xvfb) =="
-"${display[@]}" "$GODOT" --path . --disable-vsync --rendering-driver opengl3 \
-  --audio-driver Dummy -s tests/render_check.gd 2>&1 | tee build/render.log
-grep -q "^RENDER: OK" build/render.log || { echo "Render-Messung fehlgeschlagen" >&2; exit 1; }
+echo "== 5/6 Mobile/Vulkan (A43–A53) =="
+"$GODOT" --headless --fixed-fps 60 --path . -s tests/graphics_test.gd 2>&1 | tee build/graphics.log
+grep -q "^GRAPHICS: OK" build/graphics.log
+if grep -qE "^(SCRIPT |SHADER )?ERROR" build/graphics.log; then exit 1; fi
+
+# Only a missing Vulkan backend may block A53. Never ignore shader or test failures.
+if "${display[@]}" "$GODOT" --path . --rendering-method mobile --rendering-driver vulkan \
+  --audio-driver Dummy -s tests/render_check.gd 2>&1 | tee build/render.log; then
+  grep -q "^Vulkan .*Forward Mobile" build/render.log
+  grep -q "^RENDER: OK" build/render.log
+  if grep -qE "^(SCRIPT |SHADER )?ERROR" build/render.log; then exit 1; fi
+elif grep -Eqi 'no Vulkan devices|vulkan.*not supported|VK_ERROR_INCOMPATIBLE_DRIVER|Required extension VK_KHR_surface not found' build/render.log \
+  && ! grep -Eq 'SHADER ERROR|SCRIPT ERROR|^FAIL' build/render.log; then
+  echo "BLOCKIERT A53: kein Vulkan-Gerät, nur statische Zählung" >&2
+else
+  exit 1
+fi
 
 echo "== 6/6 Android-Export (A13) =="
 if [[ ${EXPORT_ANDROID:-0} == 1 ]]; then

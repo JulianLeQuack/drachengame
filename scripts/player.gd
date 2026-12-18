@@ -43,6 +43,7 @@ func _ready() -> void:
 	add_child(cs)
 	_build_visual()
 	_build_camera()
+	Graphics.new().setup(self, get_parent().get_node("World"))
 
 
 func set_indoor(roof: Node3D, value: bool) -> void:

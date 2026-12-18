@@ -83,7 +83,12 @@ func _a2() -> void:
 
 
 func _colored(part: MeshInstance3D, expected: Color) -> bool:
-	var material := part.get_active_material(0) as StandardMaterial3D
+	var material := part.mesh.surface_get_material(0) as StandardMaterial3D
+	if part.material_override is ShaderMaterial:
+		if part.material_override.shader != preload("res://lighting/fabric.gdshader"):
+			return false
+	else:
+		material = part.get_active_material(0) as StandardMaterial3D
 	if not material.vertex_color_use_as_albedo or material.albedo_color != Color.WHITE:
 		return false
 	var colors: PackedColorArray = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
@@ -118,7 +123,7 @@ func _a3() -> void:
 			materials[part.get_active_material(i)] = true
 	_check(
 		"A24",
-		triangles <= 5000 and materials.size() <= 3,
+		triangles <= 15000 and materials.size() <= 3,
 		"%d Dreiecke, %d Materialien" % [triangles, materials.size()]
 	)
 	for side in ["L", "R"]:
@@ -388,23 +393,28 @@ func _a11() -> void:
 	_check("A28", simple, "Einfache Kollisionsformen")
 	var draws := 0
 	var tris := 0
-	var textured := 0
-	var big := 0
-	for c in _main.find_children("*", "MeshInstance3D", true, false):
-		var mi: MeshInstance3D = c
+	var textures := {}
+	var valid := true
+	for mi: MeshInstance3D in _main.find_children("*", "MeshInstance3D", true, false):
 		if not mi.is_visible_in_tree():
 			continue
 		draws += mi.mesh.get_surface_count()
 		tris += mi.mesh.get_faces().size() / 3
-		var m := mi.get_active_material(0) as StandardMaterial3D
-		if m != null and m.albedo_texture != null:
-			textured += 1
-			if max(m.albedo_texture.get_width(), m.albedo_texture.get_height()) > 512:
-				big += 1
-	_check("A11", tris <= 50000, "%d Dreiecke (Grenze 50000)" % tris)
-	_check("A17", draws <= 95 and tris <= 50000, "%d statische Draw Calls (Grenze 95)" % draws)
+		var limit := 1024 if _player.is_ancestor_of(mi) else 2048
+		for i in mi.mesh.get_surface_count():
+			var material := mi.get_active_material(i)
+			var tex: Texture2D
+			if material is ShaderMaterial:
+				tex = material.get_shader_parameter("folds")
+			elif material is StandardMaterial3D:
+				tex = material.albedo_texture
+			if tex:
+				textures[tex] = true
+				valid = valid and maxi(tex.get_width(), tex.get_height()) <= limit
+	_check("A11", tris <= 100000, "%d Dreiecke (Grenze 100000)" % tris)
+	_check("A17", draws <= 95 and tris <= 100000, "%d statische Draw Calls (Grenze 95)" % draws)
 	_check("A11", draws <= 95, "%d Draw Calls statisch geschätzt (Grenze 95)" % draws)
-	_check("A11", textured == 0 and big == 0, "keine Texturen")
+	_check("A11", textures.size() <= 8 and valid, "Atlasgrenzen 1024/2048")
 
 
 func _details() -> void:

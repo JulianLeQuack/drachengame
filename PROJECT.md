@@ -3,8 +3,11 @@
 ## Ziel und Grenzen
 Spielbarer Third-Person-Prototyp für Android. Im Mittelpunkt stehen das Erkunden eines Hofs und der nahtlose Wechsel zwischen draußen und drinnen. Mobiler Bedienkomfort und flüssige Darstellung haben Vorrang. Langfristiges Spielziel und weitere Mechaniken sind offen.
 
+## Mobile-Grafik
+[Issue #11](https://github.com/JulianLeQuack/drachengame/issues/11) legt Godot Mobile mit Vulkan für Android 8+ und Vulkan 1.1 als Mindestziel fest. Das S25 soll 60 FPS erreichen. Für schwächere Geräte gibt es die Stufe Niedrig. Die statische Beleuchtung wird vorab berechnet. Die Messung im Spiel entscheidet über die tatsächliche Leistung (A43–A53).
+
 ## Bestehende Entscheidungen
-- Godot 4.4.1 mit Compatibility-Renderer und prozeduralen Low-Poly-Formen für mobile Geräte. Touch-Joystick und Wischkamera, Desktop-Eingaben zum Testen ([PR 1](https://github.com/JulianLeQuack/drachengame/pull/1)).
+- Ursprünglich Godot 4.4.1 mit Compatibility-Renderer und prozeduralen Low-Poly-Formen für mobile Geräte. Touch-Joystick und Wischkamera, Desktop-Eingaben zum Testen ([PR 1](https://github.com/JulianLeQuack/drachengame/pull/1)).
 - Ursprünglich drei Häuser, zwei begehbar. Hof, Häuser und Figur wurden in [PR 3](https://github.com/JulianLeQuack/drachengame/pull/3) verfeinert.
 - Öffentliche Debug-APK für Gerätetests nach jedem erfolgreichen PR-Merge in main mit bestandenem Release-Build ([PR 7](https://github.com/JulianLeQuack/drachengame/pull/7)). Der öffentliche Testschlüssel ist für Produktionssignaturen ungeeignet.
 

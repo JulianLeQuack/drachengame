@@ -19,7 +19,9 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
+	# Die Grafikschalter erhalten die Eingabe vor dem Joystick.
+
 	if event is InputEventScreenTouch:
 		touch_event(event.index, event.position, event.pressed)
 	elif event is InputEventScreenDrag:
