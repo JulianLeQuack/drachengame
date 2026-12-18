@@ -77,7 +77,7 @@ Soll jeweils beobachtbar; „Test“ = automatisiert (headless, `bash scripts/ch
 - **Laufzeit:** Godot 4.4.1-stable (Linux-Binary, SHA512 in `scripts/check.sh` geprüft, Download von GitHub-Releases), Python 3 + `requirements.txt` (mit Hashes) für gdtoolkit, `xvfb-run` oder ein Display mit OpenGL und Mesa-Vulkan-Treiber für den Editor beim GLB-Import und Render-Messung.
 - **Installation/Tests/Build:** `bash scripts/check.sh` (Godot laden, Lint, Import, Headless-Tests A2–A11 und Modelltests, Render-Messung; Android-Export nur mit `EXPORT_ANDROID=1`, `ANDROID_SDK_ROOT` und Export-Templates).
 - **Start Desktop:** `build/godot --path .` (WASD, Maus ziehen = Touch-Emulation: linke Hälfte Joystick, rechte Hälfte Kamera). Screenshots: `xvfb-run -a build/godot --path . --rendering-driver vulkan -s tests/render_check.gd -- ordner`.
-- **Start Android:** Godot-Editor 4.4.1 mit Android-Export-Templates und SDK, Preset „Android“ (`export_presets.cfg`, arm64, ohne Secrets) → Debug-APK (A12/A13).
+- **Start Android** Mit Android-SDK (Build Tools ab 35), Java und Godot 4.4.1 Android-Debug-Template `EXPORT_ANDROID=1 bash scripts/check.sh` ausführen. Erst das Skript setzt im unsignierten Export die Anforderungen Android 8 und Vulkan 1.1, richtet die APK aus und signiert `build/drachengame-debug.apk` mit dem öffentlichen Testschlüssel (A12/A13).
 - **Testdaten:** keine Fremddaten, Modelle im Repo dokumentiert.
 - **Aufräumen:** `build/` und `.godot/` löschen (beide in `.gitignore`).
 
