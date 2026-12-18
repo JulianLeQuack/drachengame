@@ -12,6 +12,7 @@ GODOT="build/godot"
 
 mkdir -p build
 touch build/.gdignore
+python3 scripts/check_assets.py
 
 echo "== 1/6 Godot ${GODOT_VERSION} bereitstellen =="
 if [ ! -x "$GODOT" ] || ! "$GODOT" --version | grep -q "^4.4.1"; then

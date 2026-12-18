@@ -1,6 +1,6 @@
 class_name WorldBuilder
 extends RefCounted
-## Baut Hof, Zaun, Bäume und drei alte Häuser rein prozedural.
+## Baut Hof, Zaun, Bäume und vier alte Häuser rein prozedural.
 
 const YARD_HALF := 20.0
 const WALL_T := 0.25
@@ -26,6 +26,7 @@ const HOUSES := [
 	["HouseA", Vector3(-9, 0, -6), 8.0, 6.0, C_WALL_A, true],
 	["HouseB", Vector3(9, 0, -5), 7.0, 7.0, C_WALL_B, true],
 	["HouseC", Vector3(0, 0, -14), 6.0, 5.0, C_WALL_C, false],
+	["HouseD", Vector3(-8, 0, 14), 5.0, 6.0, C_WALL_C, false],
 ]
 
 
@@ -103,28 +104,40 @@ static func _house(
 	root.position = center
 	world.add_child(root)
 	var h := WALL_H
-	_trim(root, w, d, has_door)
+	if not has_door:
+		var cottage := preload("res://assets/world/Cottage.glb").instantiate() as Node3D
+		root.add_child(cottage)
+		cottage.scale = Vector3(w, 1, d)
+		if center.z > 0:
+			cottage.rotation.y = PI
+		var body := StaticBody3D.new()
+		root.add_child(body)
+		var collision := CollisionShape3D.new()
+		var bounds := BoxShape3D.new()
+		bounds.size = Vector3(w, 5, d)
+		collision.shape = bounds
+		collision.position.y = 2.5
+		body.add_child(collision)
+		return
+	_trim(root, w, d)
 	var t := WALL_T
 	Builder.box(root, "WallBack", Vector3(w, h, t), Vector3(0, h / 2, -d / 2), wall_color)
 	Builder.box(root, "WallLeft", Vector3(t, h, d), Vector3(-w / 2, h / 2, 0), wall_color)
 	Builder.box(root, "WallRight", Vector3(t, h, d), Vector3(w / 2, h / 2, 0), wall_color)
-	if has_door:
-		var seg := (w - DOOR_W) / 2.0
-		var off := DOOR_W / 2.0 + seg / 2.0
-		Builder.box(root, "WallFrontL", Vector3(seg, h, t), Vector3(-off, h / 2, d / 2), wall_color)
-		Builder.box(root, "WallFrontR", Vector3(seg, h, t), Vector3(off, h / 2, d / 2), wall_color)
-		var lintel_h := h - DOOR_H
-		Builder.box(
-			root,
-			"Lintel",
-			Vector3(DOOR_W, lintel_h, t),
-			Vector3(0, DOOR_H + lintel_h / 2, d / 2),
-			wall_color
-		)
-		Builder.box(root, "Floor", Vector3(w - t, 0.04, d - t), Vector3(0, 0.02, 0), C_FLOOR, false)
-		_furniture(root, w, d)
-	else:
-		Builder.box(root, "WallFront", Vector3(w, h, t), Vector3(0, h / 2, d / 2), wall_color)
+	var seg := (w - DOOR_W) / 2.0
+	var off := DOOR_W / 2.0 + seg / 2.0
+	Builder.box(root, "WallFrontL", Vector3(seg, h, t), Vector3(-off, h / 2, d / 2), wall_color)
+	Builder.box(root, "WallFrontR", Vector3(seg, h, t), Vector3(off, h / 2, d / 2), wall_color)
+	var lintel_h := h - DOOR_H
+	Builder.box(
+		root,
+		"Lintel",
+		Vector3(DOOR_W, lintel_h, t),
+		Vector3(0, DOOR_H + lintel_h / 2, d / 2),
+		wall_color
+	)
+	Builder.box(root, "Floor", Vector3(w - t, 0.04, d - t), Vector3(0, 0.02, 0), C_FLOOR, false)
+	_furniture(root, w, d)
 	# Satteldach als ein Prisma (nur Optik, keine Kollision).
 	var prism := PrismMesh.new()
 	prism.size = Vector3(w + 0.6, 1.4, d + 0.6)
@@ -132,8 +145,11 @@ static func _house(
 	Builder.box(
 		root, "Chimney", Vector3(0.5, 1.6, 0.5), Vector3(w / 4, h + 1.0, -d / 4), C_STONE, false
 	)
-	if has_door:
-		_interior_area(root, roof, w, d)
+	var tiles := preload("res://assets/world/Tiles.glb").instantiate() as Node3D
+	roof.add_child(tiles)
+	tiles.scale = Vector3(w + 1.0, 1.46, d + 1.0)
+	tiles.position.y = -0.65
+	_interior_area(root, roof, w, d)
 
 
 static func _furniture(root: Node3D, w: float, d: float) -> void:
@@ -164,7 +180,7 @@ static func _interior_area(root: Node3D, roof: Node3D, w: float, d: float) -> vo
 
 static func _on_interior(body: Node3D, roof: Node3D, inside: bool) -> void:
 	if body.has_method("set_indoor"):
-		body.set_indoor(inside)
+		body.set_indoor(roof, inside)
 		roof.visible = not inside
 
 
@@ -206,7 +222,7 @@ static func _detail(st: SurfaceTool, pos: Vector3, size: Vector3, color: Color) 
 		st.add_vertex(pos + arrays[Mesh.ARRAY_VERTEX][index])
 
 
-static func _trim(root: Node3D, w: float, d: float, open: bool) -> void:
+static func _trim(root: Node3D, w: float, d: float) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var z := d / 2 + 0.15
@@ -225,22 +241,18 @@ static func _trim(root: Node3D, w: float, d: float, open: bool) -> void:
 		_detail(st, p + Vector3(0, -0.68, 0.08), Vector3(1.32, 0.12, 0.3), C_STONE)
 		for s: int in [-1, 1]:
 			_detail(st, p + Vector3(s * 0.81, 0, 0), Vector3(0.43, 1.27, 0.08), accent)
-		if open:
-			_detail(
-				st, Vector3(side * (DOOR_W / 2 + 0.09), 1.15, z), Vector3(0.18, 2.3, 0.15), C_WOOD
-			)
-	if open:
-		_detail(st, Vector3(0, 2.4, z), Vector3(2.2, 0.2, 0.18), C_WOOD)
-		var bed := Vector3(-w / 2 + 0.9, 0.52, -d / 2 + 1.3)
-		_detail(st, bed + Vector3(0, 0, 0.25), Vector3(1.02, 0.08, 1.5), accent)
-		_detail(st, bed + Vector3(0, 0.05, -0.68), Vector3(0.78, 0.16, 0.41), Color("fff1ce"))
-		for i in range(4):
-			_detail(
-				st,
-				Vector3(w / 2 - 0.76, 0.3 + i * 0.4, -d / 2 + 1),
-				Vector3(0.05, 0.28, 1.08),
-				Color("38261f")
-			)
+		_detail(st, Vector3(side * (DOOR_W / 2 + 0.09), 1.15, z), Vector3(0.18, 2.3, 0.15), C_WOOD)
+	_detail(st, Vector3(0, 2.4, z), Vector3(2.2, 0.2, 0.18), C_WOOD)
+	var bed := Vector3(-w / 2 + 0.9, 0.52, -d / 2 + 1.3)
+	_detail(st, bed + Vector3(0, 0, 0.25), Vector3(1.02, 0.08, 1.5), accent)
+	_detail(st, bed + Vector3(0, 0.05, -0.68), Vector3(0.78, 0.16, 0.41), Color("fff1ce"))
+	for i in range(4):
+		_detail(
+			st,
+			Vector3(w / 2 - 0.76, 0.3 + i * 0.4, -d / 2 + 1),
+			Vector3(0.05, 0.28, 1.08),
+			Color("38261f")
+		)
 	var trim := Builder.mesh_node(root, "Trim", st.commit(), Vector3.ZERO, Color.WHITE)
 	var material := Builder.mat(Color.WHITE).duplicate() as StandardMaterial3D
 	material.vertex_color_use_as_albedo = true
