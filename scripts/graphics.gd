@@ -24,8 +24,8 @@ func setup(actor: Player, world: Node3D) -> void:
 	sun = world.get_node("Sun")
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 9
-	for part: MeshInstance3D in world.find_children("*", "MeshInstance3D", true, false):
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Erst nach dem Aufbau der ganzen Szene sind auch die Requisiten vorhanden.
+	player.get_parent().ready.connect(_limit_shadows, CONNECT_ONE_SHOT)
 	if install_light(world, MAP):
 		sun.light_energy = 0.50
 		sun.light_color = Color("ffe2b9")
@@ -33,6 +33,14 @@ func setup(actor: Player, world: Node3D) -> void:
 	_setup_hair()
 	_setup_ui()
 	set_low(false)
+
+
+func _limit_shadows() -> void:
+	for part: MeshInstance3D in player.get_parent().find_children(
+		"*", "MeshInstance3D", true, false
+	):
+		if not player.visual.is_ancestor_of(part):
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func install_light(world: Node3D, path: String) -> bool:
