@@ -82,21 +82,31 @@ func _build_visual() -> void:
 	visual.add_child(shirt)
 	Builder.sphere(shirt, "Torso", 0.5, Vector3(0, 1.15, 0), C_SHIRT, Vector3(1.05, 0.95, 0.9))
 	Builder.sphere(shirt, "Belly", 0.42, Vector3(0, 0.98, 0.28), C_SHIRT)
-	Builder.capsule(shirt, "SleeveL", 0.15, 0.4, Vector3(-0.58, 1.35, 0), C_SHIRT)
-	Builder.capsule(shirt, "SleeveR", 0.15, 0.4, Vector3(0.58, 1.35, 0), C_SHIRT)
+	Builder.capsule(shirt, "SleeveL", 0.15, 0.4, Vector3(-0.51, 1.35, 0), C_SHIRT)
+	Builder.capsule(shirt, "SleeveR", 0.15, 0.4, Vector3(0.51, 1.35, 0), C_SHIRT)
 	# Nackte Unterarme, Kopf
 	var skin := Node3D.new()
 	skin.name = "Skin"
 	visual.add_child(skin)
-	Builder.capsule(skin, "ForearmL", 0.12, 0.5, Vector3(-0.62, 1.0, 0.02), C_SKIN)
-	Builder.capsule(skin, "ForearmR", 0.12, 0.5, Vector3(0.62, 1.0, 0.02), C_SKIN)
+	Builder.capsule(skin, "ForearmL", 0.12, 0.5, Vector3(-0.54, 1.0, 0.02), C_SKIN)
+	Builder.capsule(skin, "ForearmR", 0.12, 0.5, Vector3(0.54, 1.0, 0.02), C_SKIN)
 	Builder.sphere(skin, "Head", 0.26, Vector3(0, 1.8, 0), C_SKIN)
 	Builder.sphere(skin, "Nose", 0.05, Vector3(0, 1.78, 0.25), C_SKIN)
+	for side: int in [-1, 1]:
+		Builder.sphere(visual, "Eye%d" % side, 0.029, Vector3(side * 0.095, 1.825, 0.243), C_SHIRT)
+		Builder.box(
+			visual,
+			"Brow%d" % side,
+			Vector3(0.1, 0.023, 0.03),
+			Vector3(side * 0.095, 1.88, 0.233),
+			C_HAIR,
+			false
+		)
 	# Zerzauste braune Haare: Kappe plus Büschel
 	var hair := Node3D.new()
 	hair.name = "Hair"
 	visual.add_child(hair)
-	Builder.sphere(hair, "HairCap", 0.28, Vector3(0, 1.88, -0.02), C_HAIR, Vector3(1.0, 0.7, 1.05))
+	Builder.sphere(hair, "HairCap", 0.28, Vector3(0, 1.93, -0.055), C_HAIR, Vector3(1.0, 0.7, 1.05))
 	var tufts := [[-0.18, 0.12, -25.0], [0.15, 0.1, 30.0], [0.0, -0.2, -10.0], [-0.05, 0.2, 15.0]]
 	var i := 0
 	for t in tufts:
@@ -124,7 +134,7 @@ func _leg(pants: Node3D, node_name: String, x: float) -> Node3D:
 	# Barfuß: Fuß in Hautfarbe, ohne Schuh
 	var foot_name := "FootL" if x < 0.0 else "FootR"
 	var foot := Builder.box(
-		pv, foot_name, Vector3(0.22, 0.1, 0.4), Vector3(0, -0.82, 0.08), C_SKIN, false
+		pv, foot_name, Vector3(0.27, 0.14, 0.43), Vector3(0, -0.78, 0.08), C_SKIN, false
 	)
 	foot.name = foot_name
 	return pv
