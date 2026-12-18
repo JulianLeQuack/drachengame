@@ -23,7 +23,7 @@ tools=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail
 "$tools/apksigner" verify --print-certs "$apk" | tee build/certs.log
 grep -Fx 'Signer #1 certificate SHA-256 digest: f036565ef1350ae653f0abed2b39e7e3814b0a53752f39d86a52e662211d9f44' build/certs.log
 "$tools/aapt" dump badging "$apk" > build/badging.log
-grep -F "package: name='com.drachengame.prototype'" build/badging.log | grep -F "versionName='${APK_VERSION:-0.1.0}'"
+grep -F "package: name='com.drachengame.prototype'" build/badging.log | grep -F "versionCode='${APK_CODE:-1}'" | grep -F "versionName='${APK_VERSION:-0.1.0}'"
 grep -Ex "native-code: 'arm64-v8a'[[:space:]]*" build/badging.log
 size=$(stat -c %s "$apk")
 [ "$size" -lt 50000000 ] || { echo "APK >= 50 MB" >&2; exit 1; }

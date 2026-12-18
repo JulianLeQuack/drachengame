@@ -8,6 +8,9 @@ mkdir -p build
 cp export_presets.cfg build/original-preset.cfg
 trap 'cp build/original-preset.cfg export_presets.cfg' EXIT
 sed -i "s/^version\/name=.*/version\/name=\"$APK_VERSION\"/" export_presets.cfg
+export APK_CODE=${GITHUB_RUN_NUMBER:-1}
+[[ $APK_CODE =~ ^[1-9][0-9]*$ ]] || exit 1
+sed -i "s|^version/code=.*|version/code=$APK_CODE|" export_presets.cfg
 EXPORT_ANDROID=1 bash scripts/check.sh
 (
   cd build

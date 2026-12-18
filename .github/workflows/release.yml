@@ -1,13 +1,33 @@
 name: Android Debug
 on:
   push:
-    tags: ['v*']
+    branches: [main]
 
 permissions:
-  contents: write
+  contents: read
+  pull-requests: read
 
 jobs:
+  merge:
+    runs-on: ubuntu-latest
+    outputs:
+      merged: ${{ steps.lookup.outputs.merged }}
+    steps:
+      - id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commits=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq '.[] | select(.base.ref == "main" and .merged_at != null) | .merge_commit_sha')
+          if grep -Fxq "$GITHUB_SHA" <<< "$commits"; then
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+          fi
+
   release:
+    needs: merge
+    if: needs.merge.outputs.merged == 'true'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -15,13 +35,20 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Tag auf main und neues Release prüfen
+          ref: ${{ github.sha }}
+      - name: Version festlegen und bestehende Tags schützen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git merge-base --is-ancestor HEAD origin/main
+          tag="v0.1.$((GITHUB_RUN_NUMBER - 1))"
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            echo "::error::Tag existiert bereits"
+            exit 1
+          fi
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' > "$RUNNER_TEMP/tags"
-          if grep -Fxq -- "$GITHUB_REF_NAME" "$RUNNER_TEMP/tags"; then
+          if grep -Fxq -- "$tag" "$RUNNER_TEMP/tags"; then
             echo "::error::Release existiert bereits"
             exit 1
           fi
@@ -30,13 +57,14 @@ jobs:
           cd "$RUNNER_TEMP"
           curl -fsSL --retry 3 -o templates.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
           echo '7a8d14ade489fd4d22f178193021fe8a876a9e51068ed4dde26dac3ae4c59a88  templates.zip' | sha256sum -c -
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
           unzip -jo templates.zip templates/android_debug.apk -d "$HOME/.local/share/godot/export_templates/4.4.1.stable"
       - name: Tests, Export und APK-Prüfung
-        run: bash scripts/release.sh "$GITHUB_REF_NAME"
+        run: bash scripts/release.sh "$RELEASE_TAG"
       - name: Release mit APK und Prüfsumme erstellen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="build/drachengame-$GITHUB_REF_NAME-debug.apk"
-          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --verify-tag \
-            --title "$GITHUB_REF_NAME" --notes "Öffentlicher Debug-Schlüssel. APK nur direkt aus diesem Repository installieren."
+          apk="build/drachengame-$RELEASE_TAG-debug.apk"
+          gh release create "$RELEASE_TAG" "$apk" "$apk.sha256" --target "$GITHUB_SHA" \
+            --title "$RELEASE_TAG" --notes "Öffentlicher Debug-Schlüssel. APK nur direkt aus diesem Repository installieren."
