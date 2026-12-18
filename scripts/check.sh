@@ -53,6 +53,10 @@ if grep -qE "^(SCRIPT )?ERROR|^WARNING" "$LOG"; then
   exit 1
 fi
 
+"$GODOT" --headless --fixed-fps 60 --path . -s tests/axe_test.gd 2>&1 | tee build/axe.log
+grep -q "^AXE: OK" build/axe.log
+if grep -qE "^(SCRIPT )?ERROR" build/axe.log; then exit 1; fi
+
 echo "== 5/6 Render-Messung (OpenGL unter xvfb) =="
 "${display[@]}" "$GODOT" --path . --disable-vsync --rendering-driver opengl3 \
   --audio-driver Dummy -s tests/render_check.gd 2>&1 | tee build/render.log

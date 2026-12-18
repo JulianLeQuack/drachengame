@@ -3,6 +3,10 @@ extends Control
 ## Linke Bildschirmhälfte: schwebender Joystick. Rechte Hälfte: Kamera wischen.
 ## Funktioniert mit Multitouch; Maus wird über emulate_touch_from_mouse zu Touch.
 
+signal strike
+signal toss
+
+const BUTTON_SIZE := 104.0
 const RADIUS := 110.0
 const DEADZONE := 0.1
 
@@ -20,7 +24,20 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F:
+		toss.emit()
+	elif (
+		event is InputEventMouseButton
+		and event.pressed
+		and event.button_index == MOUSE_BUTTON_LEFT
+		and event.device != InputEvent.DEVICE_ID_EMULATION
+	):
+		if (
+			not button_rect(1).has_point(event.position)
+			and not button_rect(0).has_point(event.position)
+		):
+			strike.emit()
+	elif event is InputEventScreenTouch:
 		touch_event(event.index, event.position, event.pressed)
 	elif event is InputEventScreenDrag:
 		drag_event(event.index, event.position, event.relative)
@@ -29,6 +46,12 @@ func _input(event: InputEvent) -> void:
 func touch_event(index: int, pos: Vector2, pressed: bool) -> void:
 	var half := get_viewport_rect().size.x * 0.5
 	if pressed:
+		if button_rect(0).has_point(pos):
+			strike.emit()
+			return
+		if button_rect(1).has_point(pos):
+			toss.emit()
+			return
 		if pos.x < half and _move_idx == -1:
 			_move_idx = index
 			_origin = pos
@@ -64,7 +87,23 @@ func consume_look() -> Vector2:
 	return d
 
 
+func button_rect(i: int) -> Rect2:
+	return Rect2(get_viewport_rect().size - Vector2(256 - i * 122, 136), Vector2.ONE * BUTTON_SIZE)
+
+
 func _draw() -> void:
+	for i in 2:
+		var center := button_rect(i).get_center()
+		draw_circle(center, 52, Color("152133cc"))
+		draw_arc(center, 50, 0, TAU, 48, Color("efc888"), 3, true)
+		draw_string(
+			ThemeDB.fallback_font,
+			center + Vector2(-52, 7),
+			["Schlag", "Wurf"][i],
+			HORIZONTAL_ALIGNMENT_CENTER,
+			104,
+			22
+		)
 	if _move_idx == -1:
 		return
 	draw_arc(_origin, RADIUS, 0.0, TAU, 32, Color(1, 1, 1, 0.35), 3.0)

@@ -212,7 +212,7 @@ static func _props(world: Node3D) -> void:
 
 
 # Eine Oberfläche pro Haus für alle farbigen Zierleisten und Fenster.
-static func _detail(st: SurfaceTool, pos: Vector3, size: Vector3, color: Color) -> void:
+static func detail(st: SurfaceTool, pos: Vector3, size: Vector3, color: Color) -> void:
 	var box := BoxMesh.new()
 	box.size = size
 	var arrays := box.get_mesh_arrays()
@@ -227,27 +227,27 @@ static func _trim(root: Node3D, w: float, d: float) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var z := d / 2 + 0.15
 	var accent := Color("32746d") if root.position.x < 0 else Color("ad5036")
-	_detail(st, Vector3(0, 2.88, z), Vector3(w + 0.32, 0.24, 0.2), C_WOOD)
+	detail(st, Vector3(0, 2.88, z), Vector3(w + 0.32, 0.24, 0.2), C_WOOD)
 	for side: int in [-1, 1]:
 		var edge := side * w / 2
-		_detail(st, Vector3(edge, 1.5, z), Vector3(0.26, 3, 0.18), C_WOOD)
-		_detail(st, Vector3(edge, 2.88, 0), Vector3(0.36, 0.24, d + 0.3), C_WOOD)
+		detail(st, Vector3(edge, 1.5, z), Vector3(0.26, 3, 0.18), C_WOOD)
+		detail(st, Vector3(edge, 2.88, 0), Vector3(0.36, 0.24, d + 0.3), C_WOOD)
 		var x := side * (w + DOOR_W) / 4
 		var p := Vector3(x, 1.55, z)
-		_detail(st, p, Vector3(1.12, 1.32, 0.1), C_WOOD)
-		_detail(st, p + Vector3(0, 0, 0.05), Vector3(0.94, 1.14, 0.06), Color("52758a"))
-		_detail(st, p + Vector3(0, 0, 0.1), Vector3(0.07, 1.18, 0.06), C_WOOD)
-		_detail(st, p + Vector3(0, 0, 0.1), Vector3(1, 0.07, 0.06), C_WOOD)
-		_detail(st, p + Vector3(0, -0.68, 0.08), Vector3(1.32, 0.12, 0.3), C_STONE)
+		detail(st, p, Vector3(1.12, 1.32, 0.1), C_WOOD)
+		detail(st, p + Vector3(0, 0, 0.05), Vector3(0.94, 1.14, 0.06), Color("52758a"))
+		detail(st, p + Vector3(0, 0, 0.1), Vector3(0.07, 1.18, 0.06), C_WOOD)
+		detail(st, p + Vector3(0, 0, 0.1), Vector3(1, 0.07, 0.06), C_WOOD)
+		detail(st, p + Vector3(0, -0.68, 0.08), Vector3(1.32, 0.12, 0.3), C_STONE)
 		for s: int in [-1, 1]:
-			_detail(st, p + Vector3(s * 0.81, 0, 0), Vector3(0.43, 1.27, 0.08), accent)
-		_detail(st, Vector3(side * (DOOR_W / 2 + 0.09), 1.15, z), Vector3(0.18, 2.3, 0.15), C_WOOD)
-	_detail(st, Vector3(0, 2.4, z), Vector3(2.2, 0.2, 0.18), C_WOOD)
+			detail(st, p + Vector3(s * 0.81, 0, 0), Vector3(0.43, 1.27, 0.08), accent)
+		detail(st, Vector3(side * (DOOR_W / 2 + 0.09), 1.15, z), Vector3(0.18, 2.3, 0.15), C_WOOD)
+	detail(st, Vector3(0, 2.4, z), Vector3(2.2, 0.2, 0.18), C_WOOD)
 	var bed := Vector3(-w / 2 + 0.9, 0.52, -d / 2 + 1.3)
-	_detail(st, bed + Vector3(0, 0, 0.25), Vector3(1.02, 0.08, 1.5), accent)
-	_detail(st, bed + Vector3(0, 0.05, -0.68), Vector3(0.78, 0.16, 0.41), Color("fff1ce"))
+	detail(st, bed + Vector3(0, 0, 0.25), Vector3(1.02, 0.08, 1.5), accent)
+	detail(st, bed + Vector3(0, 0.05, -0.68), Vector3(0.78, 0.16, 0.41), Color("fff1ce"))
 	for i in range(4):
-		_detail(
+		detail(
 			st,
 			Vector3(w / 2 - 0.76, 0.3 + i * 0.4, -d / 2 + 1),
 			Vector3(0.05, 0.28, 1.08),

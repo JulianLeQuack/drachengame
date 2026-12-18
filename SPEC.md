@@ -17,7 +17,9 @@
 
 **Erweiterung 3 ([#9](https://github.com/JulianLeQuack/drachengame/issues/9)):** Fiktiver Hof (40 × 40 m) mit vier Häusern. Die GLB-Modelle nutzen Vertexfarben. Quellen und Lizenzen stehen in `assets/LICENSES.md`. A33 erfordert ein echtes Android-Gerät.
 
-**Bewusst draußen:** Gegner, Kampf, Inventar, Speichern, Sound, Menüs, Skelett-Animation, Mehrspieler, Play-Store-Release, Release-Signierung (nur Debug-Signatur), reale Vorbilder, KI-generierte Assets und Modelle ohne CC0- oder CC-BY-Lizenz.
+**Erweiterung 4 ([#10](https://github.com/JulianLeQuack/drachengame/issues/10)):** Die Axt dient nur zum Üben an zwei Strohpuppen. Schlag per Linksklick, Wurf mit F oder über die beiden Touch-Tasten. Der Wurf folgt der Kamera. Aufheben erfolgt automatisch in 1,5 m Nähe, ohne Rückruftaste.
+
+**Bewusst draußen:** Gegner und Lebenspunkte, Inventar, Speichern, Sound, Menüs, Skelett-Animation, Mehrspieler, Play-Store-Release, Release-Signierung (nur Debug-Signatur), reale Vorbilder, KI-generierte Assets und Modelle ohne CC0- oder CC-BY-Lizenz.
 
 # Entscheidungen und Plan
 - **Engine (Annahme, nicht in CLAUDE.md festgelegt):** Godot 4.x, GDScript. Nur ein Skript-Typ, keine Fremd-Plugins.
@@ -70,6 +72,15 @@ Soll jeweils beobachtbar; „Test“ = automatisiert (headless, `bash scripts/ch
 | A31 | Kamera und Innenräume (A8) funktionieren auch mit den neuen Modellen: Kamera bleibt vor der Wand, Sicht frei | A8 für alle begehbaren Häuser | im Haus drehen |
 | A32 | Negativfälle: fehlende oder defekte `.glb` führt zu Exit ≠ 0 in `check.sh` mit Fehlermeldung; Datei mit Textur > 512 px oder Dreiecksbudget überschritten schlägt den Test fehl | absichtlich defekte Datei im Review | – |
 | A33 | Handy-Test (manuell durch Julian): ≥ 30 FPS, Figur und Welt sehen wie erwartet aus | – | APK aus Release installieren (A22) |
+| A34 | Axt hängt in der rechten Hand (`HandR/Axe`), ≤ 500 Dreiecke, 1 Material; Haltung ändert Figurbreite/Kollision nicht (A4, A6 bleiben grün) | Knoten, Dreiecke, A4/A6 | Screenshot |
+| A35 | Schlag-Taste: Schwung dauert 0,4 s, Trefferzone nur in den mittleren 0,2 s aktiv, Abklingzeit 0,6 s; Spam startet keinen zweiten Schlag davor | simulierte Taste, Zustand und Zeit prüfen | Taste drücken |
+| A36 | Schlag trifft Ziel in ≤ 1,6 m vor der Figur einmal pro Schwung; Treffer markiert das Ziel (Wackeln, Zähler); kein Treffer durch Wand | Ziel vor/hinter Wand, Zähler | Ziel anschlagen |
+| A37 | Wurf-Taste: Axt verlässt die Hand, fliegt Bogen in Kamerarichtung (Start 18 m/s), dreht sich, Wurfweite ≤ 30 m; Hand ist leer, Schlag gesperrt | Bahn und Zustand prüfen | werfen |
+| A38 | Axt trifft Wand, Boden, Zaun oder Ziel: bleibt stecken bzw. liegt dort, kein Durchfliegen, auch nicht bei Tür/Rahmen; Treffer an Ziel zählt wie A36 | Raycast je Frame (Tunneling-Test mit 60 und 30 FPS) | gegen Haus, Zaun werfen |
+| A39 | Aufheben: Figur in ≤ 1,5 m Nähe nimmt Axt automatisch auf; vorher kein Aufnehmen aus größerer Distanz | Abstandstest | hinlaufen |
+| A40 | Negativfälle: Wurf ohne Axt in der Hand tut nichts; Axt außerhalb der Welt (y < −10 oder Außengrenze) wird in die Hand zurückgesetzt; Wurf/Schlag gleichzeitig mit Joystick und Kamera-Wischen (Multitouch) stört beides nicht; kein Absturz | Tests für jeden Fall | Multitouch |
+| A41 | Performance: Draw Calls + Axt ≤ Budget aus A27/A17; Physikaufwand pro Frame ≤ 1 Raycast + 1 Area für die Axt | statische Zählung, Render-Messung | – |
+| A42 | Touch-Tasten ≥ 96 px (bei 1280×720) groß, nicht auf der Kamera-Wisch-Fläche versteckt; Wisch daneben dreht weiter die Kamera | Treffertest der Taste | Handy (A33) |
 
 **Negativfälle:** A6, A8, A9, A10, A16 (Haus C), A18, A21, A32 sowie fehlende Szenen/Skripte (A1/A2 schlagen mit Exit ≠ 0 fehl).
 
