@@ -11,4 +11,6 @@ Spielbarer Third-Person-Prototyp für Android. Im Mittelpunkt stehen das Erkunde
 
 - [Issue #9](https://github.com/JulianLeQuack/drachengame/issues/9) erweitert den fiktiven Hof auf vier Häuser bei 40 × 40 m. Zwei bleiben begehbar. Die Figur und Hausmodelle nutzen angepasste freie glTF-Dateien. Gemeinsame Materialien, einfache Kollisionen und Bewegung ohne Skelett sparen Rechenleistung auf Android. [Modellnachweise](assets/LICENSES.md)
 
-[Spec und Kriterien A1–A33](SPEC.md) gelten weiter. Neue dauerhafte Entscheidungen hier mit Grund und Issue-Link ergänzen.
+- [Issue #10](https://github.com/JulianLeQuack/drachengame/issues/10) führt die Axt ausschließlich für Übungsziele ein. Automatisches Aufheben hält die Touch-Steuerung bei zwei Aktionstasten.
+
+[Spec und Kriterien A1–A42](SPEC.md) gelten weiter. Neue dauerhafte Entscheidungen hier mit Grund und Issue-Link ergänzen.

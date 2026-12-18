@@ -18,3 +18,9 @@ func _ready() -> void:
 	player.touch = touch
 	add_child(player)
 	player.position = WorldBuilder.SPAWN
+	Axe.new().setup(player)
+	for x in [-5, 5]:
+		var target := PracticeTarget.new()
+		target.name = "Target%d" % x
+		target.position = Vector3(x, 0, 4)
+		world.add_child(target)
