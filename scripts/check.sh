@@ -43,7 +43,22 @@ elif [[ -z ${DISPLAY:-} && -z ${WAYLAND_DISPLAY:-} ]]; then
   echo "BLOCKIERT: Für GLB-Import und Render-Test wird xvfb-run oder ein Display benötigt." >&2
   exit 1
 fi
-"${display[@]}" "$GODOT" --audio-driver Dummy --rendering-driver opengl3 --import --path . 2>&1 | tee build/import.log
+"${display[@]}" "$GODOT" --audio-driver Dummy --rendering-driver opengl3 --import --path . 2>&1 | tee build/import-raw.log
+# Godot probes Vulkan even during OpenGL import. Only classify the probe's
+# own diagnostics as unavailable. Keep all other errors fatal.
+missing_vk='no Vulkan devices|vulkan.*not supported|VK_ERROR_INCOMPATIBLE_DRIVER|Required extension VK_KHR_surface not found'
+no_vk=false
+if grep -Eqi "^ERROR: .*($missing_vk)" build/import-raw.log; then
+  no_vk=true
+  awk '/^ERROR: / {
+    error=$0
+    if (getline <= 0) {print error; exit}
+    if ($0 !~ /drivers\/vulkan\/rendering_context_driver_vulkan.cpp/ ||
+        (tolower(error) !~ pattern && error != "ERROR: Condition \"err != OK\" is true. Returning: err")) print error
+  } {print}' pattern="$(echo "$missing_vk" | tr '[:upper:]' '[:lower:]')" build/import-raw.log > build/import.log
+else
+  cp build/import-raw.log build/import.log
+fi
 if grep -q "^SHADER ERROR" build/import.log; then exit 1; fi
 if grep -qE "^(SCRIPT )?ERROR" build/import.log; then exit 1; fi
 LOG="build/test.log"
@@ -60,12 +75,14 @@ grep -q "^GRAPHICS: OK" build/graphics.log
 if grep -qE "^(SCRIPT |SHADER )?ERROR" build/graphics.log; then exit 1; fi
 
 # Only a missing Vulkan backend may block A53. Never ignore shader or test failures.
-if "${display[@]}" "$GODOT" --path . --rendering-method mobile --rendering-driver vulkan \
+if "$no_vk"; then
+  echo "BLOCKIERT A53: kein Vulkan-Gerät, nur statische Zählung" >&2
+elif "${display[@]}" "$GODOT" --path . --rendering-method mobile --rendering-driver vulkan \
   --audio-driver Dummy -s tests/render_check.gd 2>&1 | tee build/render.log; then
   grep -q "^Vulkan .*Forward Mobile" build/render.log
   grep -q "^RENDER: OK" build/render.log
   if grep -qE "^(SCRIPT |SHADER )?ERROR" build/render.log; then exit 1; fi
-elif grep -Eqi 'no Vulkan devices|vulkan.*not supported|VK_ERROR_INCOMPATIBLE_DRIVER|Required extension VK_KHR_surface not found' build/render.log \
+elif grep -Eqi "$missing_vk" build/render.log \
   && ! grep -Eq 'SHADER ERROR|SCRIPT ERROR|^FAIL' build/render.log; then
   echo "BLOCKIERT A53: kein Vulkan-Gerät, nur statische Zählung" >&2
 else
