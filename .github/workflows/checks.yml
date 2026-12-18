@@ -25,6 +25,10 @@ jobs:
             test -s "$file" || exit 1
           done
           bash -n scripts/check.sh
+      - name: Mesa für Godots GLB-Import installieren
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
       - name: Verify acceptance plan and run project checks
         run: |
           if grep -q 'SPEC_PENDING' SPEC.md; then

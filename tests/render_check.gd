@@ -21,6 +21,8 @@ func _run() -> void:
 		["spawn", Vector3(0, 0.1, 8), 0.0, -20.0],
 		["front", Vector3(0, 0.1, 8), PI, -10.0],
 		["house_a", Vector3(-9, 0.1, 3), 0.0, -30.0],
+		["indoor_b", Vector3(9, 0.1, -4), PI, -20.0],
+		["south", Vector3(0, 0.1, 3), PI, -16.0],
 		["indoor", Vector3(-9, 0.1, -4), 0.0, -35.0],
 	]
 	for s in shots:
@@ -37,11 +39,14 @@ func _run() -> void:
 		var tris := RenderingServer.get_rendering_info(
 			RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME
 		)
-		var ok := draws > 0 and draws <= 100 and tris <= 50000
+		var ok := draws > 0 and draws <= 95 and tris <= 50000
 		if not ok:
 			fails += 1
 		print(
-			"%s A11 %s: %d Draw Calls, %d Dreiecke" % ["PASS" if ok else "FAIL", s[0], draws, tris]
+			(
+				"%s A11/A27 %s: %d Draw Calls, %d Dreiecke"
+				% ["PASS" if ok else "FAIL", s[0], draws, tris]
+			)
 		)
 	print("RENDER: %s" % ("OK" if fails == 0 else "FEHLER"))
 	quit(0 if fails == 0 else 1)

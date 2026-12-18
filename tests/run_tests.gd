@@ -74,25 +74,23 @@ func _a2() -> void:
 	var world := _main.get_node_or_null("World")
 	var houses := 0
 	if world != null:
-		for n in ["HouseA", "HouseB", "HouseC"]:
+		for n in ["HouseA", "HouseB", "HouseC", "HouseD"]:
 			if world.get_node_or_null(n) != null:
 				houses += 1
-	_check("A2", world != null and houses == 3 and _player != null, "Welt, 3 Häuser, Figur")
+	_check("A2", world != null and houses == 4 and _player != null, "Welt, 4 Häuser, Figur")
 	await _ticks(10)
 	_check("A2", _player.is_on_floor(), "Figur steht nach dem Start auf dem Boden")
 
 
-func _color_of(n: Node) -> Color:
-	return (n as MeshInstance3D).material_override.albedo_color
-
-
-func _all_colors(group: Node, expected: Color) -> bool:
-	var found := 0
-	for c in group.find_children("*", "MeshInstance3D", true, false):
-		found += 1
-		if not _color_of(c).is_equal_approx(expected):
+func _colored(part: MeshInstance3D, expected: Color) -> bool:
+	var material := part.get_active_material(0) as StandardMaterial3D
+	if not material.vertex_color_use_as_albedo or material.albedo_color != Color.WHITE:
+		return false
+	var colors: PackedColorArray = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	for color in colors:
+		if color.to_html(false) != expected.to_html(false):
 			return false
-	return found > 0
+	return not colors.is_empty()
 
 
 func _world_aabb(node: Node) -> AABB:
@@ -108,23 +106,33 @@ func _world_aabb(node: Node) -> AABB:
 
 func _a3() -> void:
 	var v: Node = _player.get_node("Visual")
-	_check("A3", _all_colors(v.get_node("Hair"), Player.C_HAIR), "Haare braun")
-	_check("A3", _color_of(v.get_node("Beard")).is_equal_approx(Player.C_BEARD), "Bart vorhanden")
-	_check("A3", _all_colors(v.get_node("Shirt"), Player.C_SHIRT), "T-Shirt schwarz")
-	var pants_meshes := 0
-	var pants_ok := true
-	for c in v.get_node("Pants").find_children("*", "MeshInstance3D", true, false):
-		if c.name.begins_with("Foot"):
-			continue
-		pants_meshes += 1
-		pants_ok = pants_ok and _color_of(c).is_equal_approx(Player.C_PANTS)
-	_check("A3", pants_ok and pants_meshes >= 3, "Jogginghose grau")
-	var feet_ok := true
-	for n in ["FootL", "FootR"]:
-		var f: Node = v.find_child(n, true, false)
-		feet_ok = feet_ok and f != null and _color_of(f).is_equal_approx(Player.C_SKIN)
-	_check("A3", feet_ok, "Füße in Hautfarbe (barfuß, keine Schuhe)")
-	var shirt_box := _world_aabb(v.get_node("Shirt"))
+	_check("A23", v.scene_file_path == "res://assets/character/Resident.glb", "GLB-Figur geladen")
+	_check("A3", _colored(v.get_node("Hair"), Player.C_HAIR), "Haare braun")
+	_check("A3", _colored(v.get_node("Beard"), Player.C_BEARD), "Bart vorhanden")
+	_check("A3", _colored(v.get_node("Shirt"), Player.C_SHIRT), "Shirt schwarz")
+	var materials := {}
+	var triangles := 0
+	for part: MeshInstance3D in v.find_children("*", "MeshInstance3D", true, false):
+		triangles += part.mesh.get_faces().size() / 3
+		for i in part.mesh.get_surface_count():
+			materials[part.get_active_material(i)] = true
+	_check(
+		"A24",
+		triangles <= 5000 and materials.size() <= 3,
+		"%d Dreiecke, %d Materialien" % [triangles, materials.size()]
+	)
+	for side in ["L", "R"]:
+		_check(
+			"A3",
+			_colored(v.find_child("Pants" + side, true, false), Player.C_PANTS),
+			"Jogginghose " + side
+		)
+		var foot := v.find_child("Foot" + side, true, false) as MeshInstance3D
+		_check("A3", _colored(foot, Player.C_SKIN), "Barfuß " + side)
+		var y := (foot.global_transform * foot.get_aabb()).position.y
+		_check("A25", absf(y) <= 0.05, "Fuß %s bei %.3f m" % [side, y])
+	var shirt: MeshInstance3D = v.get_node("Shirt")
+	var shirt_box := shirt.global_transform * shirt.get_aabb()
 	var all_box := _world_aabb(v)
 	_check(
 		"A3",
@@ -217,6 +225,13 @@ func _walk_from(start: Vector3, vec: Vector2, ticks: int) -> Vector3:
 
 
 func _a6_a10() -> void:
+	for house in WorldBuilder.HOUSES:
+		var center: Vector3 = house[1]
+		var left: float = center.x - house[2] / 2.0
+		var reached := await _walk_from(Vector3(left - 1.8, 0.1, center.z), Vector2.RIGHT, 80)
+		_check(
+			"A6", reached.x < left and reached.x > left - 0.7, house[0] + " Seitenwand blockiert"
+		)
 	# A6: Hauswand (HouseA linke Außenwand bei x = -13.125)
 	var p := await _walk_from(Vector3(-16, 0.1, -6), Vector2(1, 0), 200)
 	_check("A6", p.x < -13.4, "Hauswand blockiert: x = %.2f (Wand außen bei -13.125)" % p.x)
@@ -286,27 +301,32 @@ func _a7() -> void:
 			"%s: wieder draußen, Dach sichtbar" % n
 		)
 	_check("A7", current_scene == scene_before, "kein Szenenwechsel/Ladebildschirm")
-	# Negativfall: Haus C hat keine Tür
-	var c: Node3D = world.get_node("HouseC")
-	var d_c := 5.0
-	var p := await _walk_from(
-		Vector3(c.position.x, 0.1, c.position.z + d_c / 2 + 3), Vector2(0, -1), 250
-	)
-	_check(
-		"A7",
-		p.z > c.position.z + d_c / 2 - 0.1,
-		"HouseC ohne Tür bleibt verschlossen (z = %.2f)" % p.z
-	)
+	for n in ["HouseC", "HouseD"]:
+		var c: Node3D = world.get_node(n)
+		var half := 2.5 if n == "HouseC" else 3.0
+		var p := await _walk_from(c.position + Vector3(0, 0.1, half + 1.5), Vector2.UP, 100)
+		_check(
+			"A7", p.z > c.position.z + half and p.z < c.position.z + half + 0.6, n + " verschlossen"
+		)
 
 
 func _a8() -> void:
-	var h: Node3D = _main.get_node("World/HouseA")
-	var inner_back := h.position.z - 3.0 + 0.125
+	for n in ["HouseA", "HouseB"]:
+		await _camera_inside(_main.get_node("World/" + n))
+
+
+func _camera_inside(h: Node3D) -> void:
+	var inner_back: float = h.position.z - h.get_node("WallLeft/Mesh").mesh.size.z / 2.0 + 0.125
 	_place(Vector3(h.position.x, 0.1, inner_back + 0.9), PI)
 	await _ticks(60)
 	var cam := _player.camera.global_position
 	var head := _player.pivot.global_position
 	_check("A8", _player.indoor, "Figur im Haus erkannt")
+	_check(
+		"A31",
+		_player.indoor and not h.get_node("Roof").visible and cam.z > inner_back,
+		h.name + " Kamera vor Wand"
+	)
 	_check(
 		"A8",
 		cam.z > inner_back,
@@ -349,6 +369,23 @@ func _a9() -> void:
 
 
 func _a11() -> void:
+	var world := _main.get_node("World")
+	_check(
+		"A26",
+		WorldBuilder.YARD_HALF >= 20 and WorldBuilder.HOUSES.size() >= 4,
+		"Hof mindestens 40 m"
+	)
+	var simple := true
+	for shape: CollisionShape3D in world.find_children("*", "CollisionShape3D", true, false):
+		simple = (
+			simple
+			and (
+				shape.shape is BoxShape3D
+				or shape.shape is CylinderShape3D
+				or shape.shape is ConvexPolygonShape3D
+			)
+		)
+	_check("A28", simple, "Einfache Kollisionsformen")
 	var draws := 0
 	var tris := 0
 	var textured := 0
@@ -359,14 +396,14 @@ func _a11() -> void:
 			continue
 		draws += mi.mesh.get_surface_count()
 		tris += mi.mesh.get_faces().size() / 3
-		var m := mi.material_override as StandardMaterial3D
+		var m := mi.get_active_material(0) as StandardMaterial3D
 		if m != null and m.albedo_texture != null:
 			textured += 1
-			if m.albedo_texture.get_width() > 512:
+			if max(m.albedo_texture.get_width(), m.albedo_texture.get_height()) > 512:
 				big += 1
 	_check("A11", tris <= 50000, "%d Dreiecke (Grenze 50000)" % tris)
 	_check("A17", draws <= 95 and tris <= 50000, "%d statische Draw Calls (Grenze 95)" % draws)
-	_check("A11", draws <= 100, "%d Draw Calls statisch geschätzt (Grenze 100)" % draws)
+	_check("A11", draws <= 95, "%d Draw Calls statisch geschätzt (Grenze 95)" % draws)
 	_check("A11", textured == 0 and big == 0, "keine Texturen")
 
 
@@ -381,7 +418,7 @@ func _details() -> void:
 		)
 		var ok := nodes.size() == (1 if part == "Nose" else 2)
 		for node in nodes:
-			ok = ok and _color_of(node).is_equal_approx(expected) and node.position.z > 0
+			ok = ok and _colored(node, expected) and node.get_aabb().get_center().z > 0
 		_check("A14", ok, part + ": Anzahl, Farbe und Vorderseite")
 	var world := _main.get_node("World")
 	for path in ["Path", "CrossPath", "HouseAPath", "HouseBPath"]:
@@ -395,7 +432,7 @@ func _details() -> void:
 			),
 			path + " flach und ohne Kollision"
 		)
-	for house in ["HouseA", "HouseB", "HouseC"]:
+	for house in ["HouseA", "HouseB", "HouseC", "HouseD"]:
 		var trim := world.get_node(house).find_children("Trim*", "MeshInstance3D", true, false)
 		_check(
 			"A16",

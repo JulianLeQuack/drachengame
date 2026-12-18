@@ -12,6 +12,7 @@ GODOT="build/godot"
 
 mkdir -p build
 touch build/.gdignore
+python3 scripts/check_assets.py
 
 echo "== 1/6 Godot ${GODOT_VERSION} bereitstellen =="
 if [ ! -x "$GODOT" ] || ! "$GODOT" --version | grep -q "^4.4.1"; then
@@ -33,8 +34,16 @@ echo "== 3/6 Format und Lint =="
 build/venv/bin/gdformat --check scripts tests
 build/venv/bin/gdlint scripts tests
 
-echo "== 4/6 Import und Tests (headless) =="
-"$GODOT" --headless --import --path . 2>&1 | tee build/import.log
+echo "== 4/6 OpenGL-Import und Headless-Tests =="
+# Godot 4.4.1 benötigt beim GLB-Erstimport einen Grafiktreiber.
+display=()
+if command -v xvfb-run >/dev/null 2>&1; then
+  display=(xvfb-run -a -s "-screen 0 1280x720x24")
+elif [[ -z ${DISPLAY:-} && -z ${WAYLAND_DISPLAY:-} ]]; then
+  echo "BLOCKIERT: Für GLB-Import und Render-Test wird xvfb-run oder ein Display benötigt." >&2
+  exit 1
+fi
+"${display[@]}" "$GODOT" --audio-driver Dummy --rendering-driver opengl3 --import --path . 2>&1 | tee build/import.log
 if grep -qE "^(SCRIPT )?ERROR" build/import.log; then exit 1; fi
 LOG="build/test.log"
 "$GODOT" --headless --fixed-fps 60 --audio-driver Dummy --path . -s tests/run_tests.gd 2>&1 | tee "$LOG"
@@ -45,13 +54,9 @@ if grep -qE "^(SCRIPT )?ERROR|^WARNING" "$LOG"; then
 fi
 
 echo "== 5/6 Render-Messung (OpenGL unter xvfb) =="
-if command -v xvfb-run >/dev/null 2>&1; then
-  xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path . --disable-vsync --rendering-driver opengl3 \
-    --audio-driver Dummy -s tests/render_check.gd 2>&1 | tee build/render.log
-  grep -q "^RENDER: OK" build/render.log || { echo "Render-Messung fehlgeschlagen" >&2; exit 1; }
-else
-  echo "xvfb-run fehlt: Render-Messung übersprungen (A11 nur statisch geprüft)" >&2
-fi
+"${display[@]}" "$GODOT" --path . --disable-vsync --rendering-driver opengl3 \
+  --audio-driver Dummy -s tests/render_check.gd 2>&1 | tee build/render.log
+grep -q "^RENDER: OK" build/render.log || { echo "Render-Messung fehlgeschlagen" >&2; exit 1; }
 
 echo "== 6/6 Android-Export (A13) =="
 if [[ ${EXPORT_ANDROID:-0} == 1 ]]; then

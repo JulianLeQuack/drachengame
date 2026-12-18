@@ -2,28 +2,30 @@
 **Wer braucht was?** Julian will ein Android-Spiel in 3rd-Person: Man läuft über einen Hof und in alte Häuser hinein. Optik Low-Poly, Performance auf Android-Handys hat Vorrang.
 
 **Erster Umfang (Prototyp):**
-- Spielfigur: dicker Mann, braune zerzauste Haare, 5-Tage-Bart, schwarzes T-Shirt, graue Jogginghose, barfuß (aus einfachen Low-Poly-Formen, ohne Skelett-Animation; Geh-Wippen per Code).
+- Spielfigur: dicker Mann, braune zerzauste Haare, 5-Tage-Bart, schwarzes T-Shirt, graue Jogginghose, barfuß (als Low-Poly-GLB, ohne Skelett-Animation; Geh-Wippen per Code).
 - Steuerung: linker Touch-Joystick (Bewegung), rechte Bildschirmhälfte wischen (Kamera drehen). Desktop-Fallback WASD + Maus für Tests.
-- Welt: ein Hof (Boden, Zaun/Mauer), 3 alte Häuser, davon 2 begehbar (je 1 Raum, offene Türöffnung ohne Ladebildschirm, Innen-Kollision), 1 nur Kulisse.
+- Welt: ein Hof (Boden, Zaun/Mauer), 4 alte Häuser, davon 2 begehbar (je 1 Raum, offene Türöffnung ohne Ladebildschirm, Innen-Kollision), 2 nur Kulisse.
 - Kamera: Verfolger-Kamera, weicht Wänden aus (kein Durchblicken durch Wände).
 
 **Erweiterung 1 – Hofdetails (aus Merge PR 3 abgeleitet, nachträglich spezifiziert):**
 - Gesicht: Augen, Brauen, Nase an der Figur.
 - Hof: Wege zu den offenen Türen und ein Querweg; Häuser mit Zierleisten, Fensterläden, Fenstern; Innenraum mit Bettdecke/Kissen und Regalbrettern; zweite Brunnenstütze.
 - Wege sind rein optisch (keine Kollision, höchstens 0,04 m hoch, Figur bleibt nicht hängen).
-- Alles weiter prozedural; Zierleisten und Fenster je Haus in einer Mesh-Oberfläche, damit das Draw-Call-Budget hält.
+- Zierleisten und Fenster je Haus in einer Mesh-Oberfläche, damit das Draw-Call-Budget hält.
 
 **Erweiterung 2 – APK als GitHub-Release (Wunsch Julian):** Eine installierbare Debug-APK soll als Release-Datei bereitstehen, damit Julian lokal auf dem Handy testen kann. Auslöser ist jeder PR-Merge in `main`. GitHub erstellt den Tag automatisch. Debug-signiert, kein Play-Store-Release.
 
-**Bewusst draußen:** Gegner, Kampf, Inventar, Speichern, Sound, Menüs, Skelett-Animation, Mehrspieler, Play-Store-Release, Release-Signierung (nur Debug-Signatur), fremde/KI-generierte Assets.
+**Erweiterung 3 ([#9](https://github.com/JulianLeQuack/drachengame/issues/9)):** Fiktiver Hof (40 × 40 m) mit vier Häusern. Die GLB-Modelle nutzen Vertexfarben. Quellen und Lizenzen stehen in `assets/LICENSES.md`. A33 erfordert ein echtes Android-Gerät.
+
+**Bewusst draußen:** Gegner, Kampf, Inventar, Speichern, Sound, Menüs, Skelett-Animation, Mehrspieler, Play-Store-Release, Release-Signierung (nur Debug-Signatur), reale Vorbilder, KI-generierte Assets und Modelle ohne CC0- oder CC-BY-Lizenz.
 
 # Entscheidungen und Plan
 - **Engine (Annahme, nicht in CLAUDE.md festgelegt):** Godot 4.x, GDScript. Nur ein Skript-Typ, keine Fremd-Plugins.
 - **Renderer:** *Compatibility* (OpenGL ES 3), von Julian gewählt: läuft auf mehr und älteren Handys, ist in der Cloud ohne GPU prüfbar.
-- **Assets:** alles prozedural/aus Primitiven, Vertex-Farben bzw. flache Materialien, keine Texturen, kein Schatten-Mapping außer einem optionalen weichen Blob-Schatten. So keine Lizenz- und Größenrisiken.
-- **Performance-Budget:** Zielgerät Mittelklasse-Handy; ≥ 30 FPS Pflicht, 60 FPS Ziel; < 50 000 Dreiecke sichtbar; < 100 Draw Calls; Render-Auflösung fest auf 1280×720 (Stretch-Modus „viewport“, auf dem Handy hochskaliert; `scaling_3d` gibt es im Compatibility-Renderer von 4.4 nicht); APK < 50 MB; keine Echtzeit-Schatten, kein MSAA.
-- **Struktur:** `project.godot`, `scenes/main.tscn`, `scripts/` (Welt, Figur+Kamera, Touch-Steuerung, Builder), `tests/` (headless + Render-Messung). Welt und Figur werden im Code erzeugt.
-- **Budget-Regel Erweiterung 1:** statisch gezählt sind heute 86 von 100 Draw Calls; jede weitere Optik-Erweiterung muss ≤ 95 halten, sonst vorher Spec ändern (Julian entscheidet).
+- **Assets:** GLB-Modelle bis 10 MB je Datei und prozeduraler Hof, Vertex-Farben bzw. flache Materialien, keine Texturen, kein Schatten-Mapping außer einem optionalen weichen Blob-Schatten. So keine Lizenz- und Größenrisiken.
+- **Performance-Budget:** Zielgerät Mittelklasse-Handy; ≥ 30 FPS Pflicht, 60 FPS Ziel; < 50 000 Dreiecke sichtbar; ≤ 95 Draw Calls; Render-Auflösung fest auf 1280×720 (Stretch-Modus „viewport“, auf dem Handy hochskaliert; `scaling_3d` gibt es im Compatibility-Renderer von 4.4 nicht); APK < 50 MB; keine Echtzeit-Schatten, kein MSAA.
+- **Struktur:** `project.godot`, `scenes/main.tscn`, `scripts/` (Welt, Figur+Kamera, Touch-Steuerung, Builder), `tests/` (headless + Render-Messung). Godot importiert die GLB-Dateien aus `assets/`.
+- **Budget-Regel Erweiterung 1:** jede weitere Optik-Erweiterung muss ≤ 95 halten, sonst vorher Spec ändern (Julian entscheidet).
 - **Release-Weg (von Julian gewählt):** eigener Workflow `release.yml`, bei Push auf `main` mit bestätigtem PR-Merge, mit `permissions: contents: write` nur in diesem Workflow (Template-Regel „Schreibrechte aus“ wird dafür bewusst gelockert). Er führt `scripts/check.sh` mit `EXPORT_ANDROID=1` aus, verwendet den festen öffentlichen Debug-Keystore (kein Secret) und hängt `drachengame-<tag>-debug.apk` plus `.sha256` an ein neues Release.
 - **Risiko Release:** Julian hat den festen öffentlichen Testschlüssel gewählt. Jeder kann damit Updates signieren. Nur APKs direkt aus diesem Repository installieren. Niemals für produktive Apps verwenden. Bei einem älteren abweichenden Schlüssel ist einmaliges Deinstallieren nötig. Der Android-SDK-Pfad und die Export-Templates (Download von GitHub) müssen im 10-Minuten-Limit des Runners laufen.
 - **Risiken:** (1) Android-Export braucht Export-Templates und Android SDK; Netzwerk der Cloud erlaubt evtl. nicht alle Quellen. (2) Touch lässt sich in der Cloud nur emulieren. (3) Echte FPS-Messung nur auf Gerät, in der Cloud nur Szenen-Statistik (Dreiecke, Draw Calls).
@@ -36,7 +38,7 @@ Soll jeweils beobachtbar; „Test“ = automatisiert (headless, `bash scripts/ch
 | ID | Ausgangslage / Aktion | Soll | Test | Weg |
 | --- | --- | --- | --- | --- |
 | A1 | Projekt frisch geklont, `bash scripts/check.sh` | Import, Lint und alle Tests laufen, Exit 0; bei Fehler Exit ≠ 0 | Skript selbst | – |
-| A2 | Spiel startet | Hauptszene lädt ohne Fehler/Warnungen im Log; Hof mit 3 Häusern und Figur sichtbar | Szene laden, Knoten zählen | Start, Screenshot |
+| A2 | Spiel startet | Hauptszene lädt ohne Fehler/Warnungen im Log; Hof mit 4 Häusern und Figur sichtbar | Szene laden, Knoten zählen | Start, Screenshot |
 | A3 | Figur im Spiel | Figur hat Haare, Bart, schwarzes Shirt, graue Hose, nackte Füße (Farb-/Teilprüfung der Knoten), Körper sichtbar breiter als Standardfigur | Knoten + Materialfarben prüfen | Screenshot von vorn/hinten |
 | A4 | Joystick nach vorn ziehen | Figur läuft in Kamerarichtung, Geschwindigkeit proportional zum Ausschlag; Loslassen = Stillstand | simulierte Eingabe, Position ändert sich | Joystick bedienen (Emulation) |
 | A5 | Kamera-Wischen rechts | Kamera dreht um die Figur; Nick-Winkel begrenzt (z. B. −60°…+20°) | simulierter Drag, Winkelgrenzen | Wischen |
@@ -45,27 +47,38 @@ Soll jeweils beobachtbar; „Test“ = automatisiert (headless, `bash scripts/ch
 | A8 | Kamera hinter Wand im Innenraum | Kamera rückt vor die Wand, Figur bleibt sichtbar | Kamera-Rays | Im Haus drehen |
 | A9 | Leere Eingabe / Gleichzeitig Joystick + Wischen | kein Absturz, beide Eingaben unabhängig (Multitouch) | simulierte parallele Events | Beides gleichzeitig |
 | A10 | Figur läuft an Weltrand | Figur bleibt im Spielfeld (Begrenzung), fällt nicht ins Leere | Grenztest | zum Rand laufen |
-| A11 | Szenen-Statistik der Hauptszene | ≤ 50 000 sichtbare Dreiecke, ≤ 100 Draw Calls, keine Texturen > 512 px | statisch headless + Render-Messung (OpenGL, Software-Renderer unter xvfb) | – |
+| A11 | Szenen-Statistik der Hauptszene | ≤ 50 000 sichtbare Dreiecke, ≤ 95 Draw Calls, keine Texturen > 512 px | statisch headless + Render-Messung (OpenGL, Software-Renderer unter xvfb) | – |
 | A12 | Gerätetest Android (manuell durch Julian, in der Cloud BLOCKIERT) | Debug-APK installiert, startet, ≥ 30 FPS in Hof und Haus, Touch funktioniert | – | APK installieren, Hof + 2 Häuser ablaufen |
 | A13 | Export-Preset | `godot --headless --export-debug Android` erzeugt APK < 50 MB, sofern SDK/Templates erreichbar | in check.sh optional, sonst BLOCKIERT melden | – |
 | A14 | Figur von vorn | Augen (2), Brauen (2) und Nase vorhanden, in Haut-/Haar-/Dunkelfarbe; Gesicht blickt in Laufrichtung | Knoten `Eye*`, `Brow*`, `Nose` + Farben prüfen | Screenshot von vorn |
 | A15 | Figur läuft vom Start über Weg zu Haus A und Haus B | Wege `HouseAPath`, `HouseBPath`, `CrossPath` existieren, ohne Kollision, Höhe ≤ 0,04 m; Figur läuft ohne Hängenbleiben darüber und durch die Tür | Knoten- und Höhenprüfung, Pfadtest wie A7 über den Weg | Weg entlanglaufen |
-| A16 | Zierleisten und Fenster der Häuser | je Haus genau ein `Trim`-Mesh mit 1 Oberfläche; Fenster und Leisten blockieren Tür und Innenraum nicht (A7 bleibt grün); Haus C ohne Tür bleibt geschlossen | Knoten zählen, A7 erneut | Screenshot Haus außen und innen |
-| A17 | Budget nach Erweiterung 1 | ≤ 95 statische Draw Calls, ≤ 50 000 Dreiecke; gemessen in allen vier Ansichten ≤ 100 Draw Calls | A11 mit verschärfter Grenze | – |
+| A16 | Zierleisten und Fenster der Häuser | je Haus genau ein `Trim`-Mesh mit 1 Oberfläche; Fenster und Leisten blockieren Tür und Innenraum nicht (A7 bleibt grün); C und D bleiben geschlossen | Knoten zählen, A7 erneut | Screenshot Haus außen und innen |
+| A17 | Budget nach Erweiterung 1 | ≤ 95 statische Draw Calls, ≤ 50 000 Dreiecke; gemessen in allen sechs Ansichten ≤ 95 Draw Calls | A11 mit verschärfter Grenze | – |
 | A18 | Importfehler in Godot (Negativfall: z. B. kaputte Szene/Skript) | `scripts/check.sh` endet mit Exit ≠ 0 und nennt den Fehler; ohne Fehler Exit 0 | Test mit absichtlich defekter Datei im Review | – |
 | A19 | PR auf main gemergt (Beispiel Lauf 2) | Workflow `release.yml` läuft, `check.sh` grün, Release `v0.1.1` enthält `drachengame-v0.1.1-debug.apk` und `.sha256` (Prüfsumme stimmt) | Workflow-Lauf in frischem Fork/Testrepo oder `act`-freie Trockenprüfung des Skripts, `sha256sum -c` | Release-Seite öffnen, APK laden |
 | A20 | Inhalt der Release-APK | < 50 MB, nur arm64-v8a, `apksigner verify` erfolgreich, Paketname `com.drachengame.prototype`, versionName = Tag ohne `v` | `aapt`/`apksigner` im Skript | – |
 | A21 | Negativfälle Release | Direkter Push, separater Tag, rotes `check.sh` oder bereits vorhandenes Release: kein Release bzw. Fehler, vorhandene Datei wird nicht überschrieben; kein Release bei offenen oder ungemergt geschlossenen PRs; keine Secrets; Actions auf volle SHAs gepinnt | Workflow-Datei prüfen (Trigger, permissions, Pins), Fehlerlauf mit kaputtem Check | – |
 | A22 | Julian lädt APK vom Release aufs Handy | Installation (unbekannte Quelle erlaubt), App startet, Hof + 2 Häuser begehbar; Teil von A12 | – | APK laden, installieren, spielen |
+| A23 | Figur wird aus `assets/character/*.glb` geladen und ersetzt die Code-Figur; Knoten für Haare, Bart, Shirt, Hose, Füße benannt (`Hair`, `Beard`, `Shirt`, `Pants`, `FootL`, `FootR`); Bart, Haare und Kleidung in den geforderten Farben | A3 und A14 angepasst: Knoten, Materialfarben, AABB-Breite ≥ 0,9 m | Screenshot vorn/hinten |
+| A24 | Figurbudget: ≤ 5 000 Dreiecke, ≤ 3 Materialien oder Mesh-Oberflächen, Texturen nur ≤ 512 px (insgesamt ≤ 2 Texturen) | statische Zählung im Test | – |
+| A25 | Figur steht auf dem Boden, Kollisionskapsel und Drehung zur Laufrichtung wie A4/A6; Füße berühren den Boden (barfuß, keine Schuhe sichtbar) | A4, A6 unverändert grün, Fußhöhe ≤ 0,05 m über Boden | Laufen, Screenshot |
+| A26 | Welt aus `assets/world/*.glb` oder weiterhin prozedural plus Modelle für Häuser; ≥ 4 Häuser, davon ≥ 2 begehbar, Hofgröße ≥ 40×40 m, Zaun/Rand begrenzt | A2, A6, A7, A10 für alle Häuser grün | Hof ablaufen, Häuser betreten |
+| A27 | Welt-Budget gesamt (Figur + Welt): ≤ 50 000 sichtbare Dreiecke, ≤ 95 Draw Calls, Texturen ≤ 512 px, insgesamt ≤ 8 Texturen oder ein Atlas; Materialien je Haus zusammengelegt | A11/A17 mit Render-Messung in allen Ansichten | – |
+| A28 | Kollision der Welt aus vereinfachten Boxen/Konvex-Formen, nicht aus dem Render-Mesh | Knotenprüfung, A6 bis A8 grün | – |
+| A29 | Lizenzen: `assets/LICENSES.md` nennt je Datei Quelle, Autor, Lizenz, Link; nur CC0 oder CC-BY; keine NC/ND; Test schlägt fehl, wenn eine Asset-Datei ohne Eintrag liegt | Skriptprüfung in `check.sh` | – |
+| A30 | APK-Größe < 50 MB mit allen Assets | Export in `check.sh` oder Release-Workflow (A13, A20) | – |
+| A31 | Kamera und Innenräume (A8) funktionieren auch mit den neuen Modellen: Kamera bleibt vor der Wand, Sicht frei | A8 für alle begehbaren Häuser | im Haus drehen |
+| A32 | Negativfälle: fehlende oder defekte `.glb` führt zu Exit ≠ 0 in `check.sh` mit Fehlermeldung; Datei mit Textur > 512 px oder Dreiecksbudget überschritten schlägt den Test fehl | absichtlich defekte Datei im Review | – |
+| A33 | Handy-Test (manuell durch Julian): ≥ 30 FPS, Figur und Welt sehen wie erwartet aus | – | APK aus Release installieren (A22) |
 
-**Negativfälle:** A6, A8, A9, A10, A16 (Haus C), A18, A21 sowie fehlende Szenen/Skripte (A1/A2 schlagen mit Exit ≠ 0 fehl).
+**Negativfälle:** A6, A8, A9, A10, A16 (Haus C), A18, A21, A32 sowie fehlende Szenen/Skripte (A1/A2 schlagen mit Exit ≠ 0 fehl).
 
 # Reproduktion
-- **Laufzeit:** Godot 4.4.1-stable (Linux-Binary, SHA512 in `scripts/check.sh` geprüft, Download von GitHub-Releases), Python 3 + `requirements.txt` (mit Hashes) für gdtoolkit, `xvfb-run` für die Render-Messung (sonst übersprungen).
-- **Installation/Tests/Build:** `bash scripts/check.sh` (Godot laden, Lint, Import, Headless-Tests A2–A11, Render-Messung; Android-Export nur mit `EXPORT_ANDROID=1`, `ANDROID_SDK_ROOT` und Export-Templates).
+- **Laufzeit:** Godot 4.4.1-stable (Linux-Binary, SHA512 in `scripts/check.sh` geprüft, Download von GitHub-Releases), Python 3 + `requirements.txt` (mit Hashes) für gdtoolkit, `xvfb-run` oder ein Display mit OpenGL und Mesa-Vulkan-Treiber für den Editor beim GLB-Import und Render-Messung.
+- **Installation/Tests/Build:** `bash scripts/check.sh` (Godot laden, Lint, Import, Headless-Tests A2–A11 und Modelltests, Render-Messung; Android-Export nur mit `EXPORT_ANDROID=1`, `ANDROID_SDK_ROOT` und Export-Templates).
 - **Start Desktop:** `build/godot --path .` (WASD, Maus ziehen = Touch-Emulation: linke Hälfte Joystick, rechte Hälfte Kamera). Screenshots: `xvfb-run -a build/godot --path . --rendering-driver opengl3 -s tests/render_check.gd -- ordner`.
 - **Start Android:** Godot-Editor 4.4.1 mit Android-Export-Templates und SDK, Preset „Android“ (`export_presets.cfg`, arm64, ohne Secrets) → Debug-APK (A12/A13).
-- **Testdaten:** keine Fremddaten, alles im Repo erzeugt.
+- **Testdaten:** keine Fremddaten, Modelle im Repo dokumentiert.
 - **Aufräumen:** `build/` und `.godot/` löschen (beide in `.gitignore`).
 
 ## Debug-Release

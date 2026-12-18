@@ -59,6 +59,10 @@ jobs:
           echo '7a8d14ade489fd4d22f178193021fe8a876a9e51068ed4dde26dac3ae4c59a88  templates.zip' | sha256sum -c -
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
           unzip -jo templates.zip templates/android_debug.apk -d "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+      - name: Mesa für Godots GLB-Import installieren
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
       - name: Tests, Export und APK-Prüfung
         run: bash scripts/release.sh "$RELEASE_TAG"
       - name: Release mit APK und Prüfsumme erstellen
