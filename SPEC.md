@@ -3,6 +3,7 @@
 
 **Erster Umfang (Prototyp):**
 - Spielfigur: dicker Mann, braune zerzauste Haare, 5-Tage-Bart, schwarzes T-Shirt, graue Jogginghose, barfuß (als Low-Poly-GLB, ohne Skelett-Animation; Geh-Wippen per Code).
+  - Für die Spielfigur gilt eine einzige Ausnahme vom Ausschluss realer Vorbilder. Das Modell „Drachenlord“ aus [PR #14](https://github.com/JulianLeQuack/drachengame/pull/14) darf als optimiertes GLB verwendet werden. Ausnahme zu A29 für diese Figur — nur für die per SHA-256 festgelegten Dateien `Character.stl` und `Resident.glb` aus PR #14 ist der Eintrag „Ungeklärt“ mit Remix-Quelle zulässig.
 - Steuerung: linker Touch-Joystick (Bewegung), rechte Bildschirmhälfte wischen (Kamera drehen). Desktop-Fallback WASD + Maus für Tests.
 - Welt: ein Hof (Boden, Zaun/Mauer), 4 alte Häuser, davon 2 begehbar (je 1 Raum, offene Türöffnung ohne Ladebildschirm, Innen-Kollision), 2 nur Kulisse.
 - Kamera: Verfolger-Kamera, weicht Wänden aus (kein Durchblicken durch Wände).
