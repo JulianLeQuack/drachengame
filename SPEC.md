@@ -7,17 +7,28 @@
 - Welt: ein Hof (Boden, Zaun/Mauer), 3 alte Häuser, davon 2 begehbar (je 1 Raum, offene Türöffnung ohne Ladebildschirm, Innen-Kollision), 1 nur Kulisse.
 - Kamera: Verfolger-Kamera, weicht Wänden aus (kein Durchblicken durch Wände).
 
-**Bewusst draußen:** Gegner, Kampf, Inventar, Speichern, Sound, Menüs, Skelett-Animation, Mehrspieler, Play-Store-Release, Signierung, fremde/KI-generierte Assets.
+**Erweiterung 1 – Hofdetails (aus Merge PR 3 abgeleitet, nachträglich spezifiziert):**
+- Gesicht: Augen, Brauen, Nase an der Figur.
+- Hof: Wege zu den offenen Türen und ein Querweg; Häuser mit Zierleisten, Fensterläden, Fenstern; Innenraum mit Bettdecke/Kissen und Regalbrettern; zweite Brunnenstütze.
+- Wege sind rein optisch (keine Kollision, höchstens 0,04 m hoch, Figur bleibt nicht hängen).
+- Alles weiter prozedural; Zierleisten und Fenster je Haus in einer Mesh-Oberfläche, damit das Draw-Call-Budget hält.
+
+**Erweiterung 2 – APK als GitHub-Release (Wunsch Julian):** Eine installierbare Debug-APK soll als Release-Datei bereitstehen, damit Julian lokal auf dem Handy testen kann. Auslöser ist ein Tag `v*`, den Julian selbst setzt. Debug-signiert, kein Play-Store-Release.
+
+**Bewusst draußen:** Gegner, Kampf, Inventar, Speichern, Sound, Menüs, Skelett-Animation, Mehrspieler, Play-Store-Release, Release-Signierung (nur Debug-Signatur), fremde/KI-generierte Assets.
 
 # Entscheidungen und Plan
 - **Engine (Annahme, nicht in CLAUDE.md festgelegt):** Godot 4.x, GDScript. Nur ein Skript-Typ, keine Fremd-Plugins.
-- **Renderer:** Vorschlag *Compatibility* (OpenGL ES 3) statt *Mobile* (Vulkan): läuft auf mehr und älteren Handys, ist in der Cloud ohne GPU prüfbar. Offene Frage 1.
+- **Renderer:** *Compatibility* (OpenGL ES 3), von Julian gewählt: läuft auf mehr und älteren Handys, ist in der Cloud ohne GPU prüfbar.
 - **Assets:** alles prozedural/aus Primitiven, Vertex-Farben bzw. flache Materialien, keine Texturen, kein Schatten-Mapping außer einem optionalen weichen Blob-Schatten. So keine Lizenz- und Größenrisiken.
 - **Performance-Budget:** Zielgerät Mittelklasse-Handy; ≥ 30 FPS Pflicht, 60 FPS Ziel; < 50 000 Dreiecke sichtbar; < 100 Draw Calls; Render-Auflösung fest auf 1280×720 (Stretch-Modus „viewport“, auf dem Handy hochskaliert; `scaling_3d` gibt es im Compatibility-Renderer von 4.4 nicht); APK < 50 MB; keine Echtzeit-Schatten, kein MSAA.
 - **Struktur:** `project.godot`, `scenes/main.tscn`, `scripts/` (Welt, Figur+Kamera, Touch-Steuerung, Builder), `tests/` (headless + Render-Messung). Welt und Figur werden im Code erzeugt.
+- **Budget-Regel Erweiterung 1:** statisch gezählt sind heute 86 von 100 Draw Calls; jede weitere Optik-Erweiterung muss ≤ 95 halten, sonst vorher Spec ändern (Julian entscheidet).
+- **Release-Weg (von Julian gewählt):** eigener Workflow `release.yml`, nur bei Tag `v*`, mit `permissions: contents: write` nur in diesem Workflow (Template-Regel „Schreibrechte aus“ wird dafür bewusst gelockert). Er führt `scripts/check.sh` mit `EXPORT_ANDROID=1` aus, verwendet den festen öffentlichen Debug-Keystore (kein Secret) und hängt `drachengame-<tag>-debug.apk` plus `.sha256` an ein neues Release.
+- **Risiko Release:** Julian hat den festen öffentlichen Testschlüssel gewählt. Jeder kann damit Updates signieren. Nur APKs direkt aus diesem Repository installieren. Niemals für produktive Apps verwenden. Bei einem älteren abweichenden Schlüssel ist einmaliges Deinstallieren nötig. Der Android-SDK-Pfad und die Export-Templates (Download von GitHub) müssen im 10-Minuten-Limit des Runners laufen.
 - **Risiken:** (1) Android-Export braucht Export-Templates und Android SDK; Netzwerk der Cloud erlaubt evtl. nicht alle Quellen. (2) Touch lässt sich in der Cloud nur emulieren. (3) Echte FPS-Messung nur auf Gerät, in der Cloud nur Szenen-Statistik (Dreiecke, Draw Calls).
 - **Schritte:** S1 Projekt + Hof + Figur laufen (Desktop). S2 Touch-Joystick + Kamera. S3 Häuser mit Innenraum und Kollision. S4 Export-Preset + Debug-APK + Performance-Einstellungen. Alles in einem PR.
-- **Stack-Checks (nur wenn nützlich):** `gdformat --check` / `gdlint` (gdtoolkit, PyPI), Godot headless Import + Tests. Dependabot nur für GitHub Actions.
+- **Stack-Checks (nur wenn nützlich):** `gdformat --check` / `gdlint` (gdtoolkit, PyPI), Godot headless Import + Tests. Dependabot für GitHub Actions und pip.
 
 # Abnahme
 Soll jeweils beobachtbar; „Test“ = automatisiert (headless, `bash scripts/check.sh`), „Weg“ = kurzer Nutzerweg.
@@ -37,8 +48,17 @@ Soll jeweils beobachtbar; „Test“ = automatisiert (headless, `bash scripts/ch
 | A11 | Szenen-Statistik der Hauptszene | ≤ 50 000 sichtbare Dreiecke, ≤ 100 Draw Calls, keine Texturen > 512 px | statisch headless + Render-Messung (OpenGL, Software-Renderer unter xvfb) | – |
 | A12 | Gerätetest Android (manuell durch Julian, in der Cloud BLOCKIERT) | Debug-APK installiert, startet, ≥ 30 FPS in Hof und Haus, Touch funktioniert | – | APK installieren, Hof + 2 Häuser ablaufen |
 | A13 | Export-Preset | `godot --headless --export-debug Android` erzeugt APK < 50 MB, sofern SDK/Templates erreichbar | in check.sh optional, sonst BLOCKIERT melden | – |
+| A14 | Figur von vorn | Augen (2), Brauen (2) und Nase vorhanden, in Haut-/Haar-/Dunkelfarbe; Gesicht blickt in Laufrichtung | Knoten `Eye*`, `Brow*`, `Nose` + Farben prüfen | Screenshot von vorn |
+| A15 | Figur läuft vom Start über Weg zu Haus A und Haus B | Wege `HouseAPath`, `HouseBPath`, `CrossPath` existieren, ohne Kollision, Höhe ≤ 0,04 m; Figur läuft ohne Hängenbleiben darüber und durch die Tür | Knoten- und Höhenprüfung, Pfadtest wie A7 über den Weg | Weg entlanglaufen |
+| A16 | Zierleisten und Fenster der Häuser | je Haus genau ein `Trim`-Mesh mit 1 Oberfläche; Fenster und Leisten blockieren Tür und Innenraum nicht (A7 bleibt grün); Haus C ohne Tür bleibt geschlossen | Knoten zählen, A7 erneut | Screenshot Haus außen und innen |
+| A17 | Budget nach Erweiterung 1 | ≤ 95 statische Draw Calls, ≤ 50 000 Dreiecke; gemessen in allen vier Ansichten ≤ 100 Draw Calls | A11 mit verschärfter Grenze | – |
+| A18 | Importfehler in Godot (Negativfall: z. B. kaputte Szene/Skript) | `scripts/check.sh` endet mit Exit ≠ 0 und nennt den Fehler; ohne Fehler Exit 0 | Test mit absichtlich defekter Datei im Review | – |
+| A19 | Tag `v0.1.0` auf main gepusht | Workflow `release.yml` läuft, `check.sh` grün, Release `v0.1.0` enthält `drachengame-v0.1.0-debug.apk` und `.sha256` (Prüfsumme stimmt) | Workflow-Lauf in frischem Fork/Testrepo oder `act`-freie Trockenprüfung des Skripts, `sha256sum -c` | Release-Seite öffnen, APK laden |
+| A20 | Inhalt der Release-APK | < 50 MB, nur arm64-v8a, `apksigner verify` erfolgreich, Paketname `com.drachengame.prototype`, versionName = Tag ohne `v` | `aapt`/`apksigner` im Skript | – |
+| A21 | Negativfälle Release | Tag ohne `v*`, rotes `check.sh` oder bereits vorhandenes Release: kein Release bzw. Fehler, vorhandene Datei wird nicht überschrieben; Workflow läuft nicht bei PRs; keine Secrets; Actions auf volle SHAs gepinnt | Workflow-Datei prüfen (Trigger, permissions, Pins), Fehlerlauf mit kaputtem Check | – |
+| A22 | Julian lädt APK vom Release aufs Handy | Installation (unbekannte Quelle erlaubt), App startet, Hof + 2 Häuser begehbar; Teil von A12 | – | APK laden, installieren, spielen |
 
-**Negativfälle:** A6, A8, A9, A10 sowie fehlende Szenen/Skripte (A1/A2 schlagen mit Exit ≠ 0 fehl).
+**Negativfälle:** A6, A8, A9, A10, A16 (Haus C), A18, A21 sowie fehlende Szenen/Skripte (A1/A2 schlagen mit Exit ≠ 0 fehl).
 
 # Reproduktion
 - **Laufzeit:** Godot 4.4.1-stable (Linux-Binary, SHA512 in `scripts/check.sh` geprüft, Download von GitHub-Releases), Python 3 + `requirements.txt` (mit Hashes) für gdtoolkit, `xvfb-run` für die Render-Messung (sonst übersprungen).
@@ -47,3 +67,6 @@ Soll jeweils beobachtbar; „Test“ = automatisiert (headless, `bash scripts/ch
 - **Start Android:** Godot-Editor 4.4.1 mit Android-Export-Templates und SDK, Preset „Android“ (`export_presets.cfg`, arm64, ohne Secrets) → Debug-APK (A12/A13).
 - **Testdaten:** keine Fremddaten, alles im Repo erzeugt.
 - **Aufräumen:** `build/` und `.godot/` löschen (beide in `.gitignore`).
+
+## Debug-Release
+Julian setzt einen Tag wie `v0.1.0` auf einem Commit von main. Für einen lokalen Probelauf mit installiertem Android-SDK, Java und Godot 4.4.1 Android-Debug-Template unter Linux dient `ANDROID_SDK_ROOT=/pfad/zum/sdk bash scripts/release.sh v0.1.0`. Die APK und ihre SHA-256-Datei liegen danach unter `build/`. Das Skript veröffentlicht nichts. Der öffentliche PKCS12-Testschlüssel liegt als Base64 in `scripts/public-debug.p12.b64` (Alias androiddebugkey, Passwort android). Der Export prüft den festgelegten Zertifikatsfingerabdruck.

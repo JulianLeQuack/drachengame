@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK fehlt}}
+java_home=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}
+# Eigene Einstellungen lassen lokale Godot-Profile und private Schlüssel unberührt.
+export XDG_CONFIG_HOME="$PWD/build/config"
+mkdir -p "$XDG_CONFIG_HOME/godot"
+base64 -d scripts/public-debug.p12.b64 > build/public-debug.p12
+cat > "$XDG_CONFIG_HOME/godot/editor_settings-4.4.tres" <<SETTINGS
+[gd_resource type="EditorSettings" format=3]
+
+[resource]
+export/android/debug_keystore = "$PWD/build/public-debug.p12"
+export/android/debug_keystore_user = "androiddebugkey"
+export/android/debug_keystore_pass = "android"
+export/android/java_sdk_path = "$java_home"
+export/android/android_sdk_path = "$sdk"
+SETTINGS
+apk=build/drachengame-debug.apk
+build/godot --headless --path . --export-debug Android "$apk"
+tools=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+"$tools/apksigner" verify --print-certs "$apk" | tee build/certs.log
+grep -Fx 'Signer #1 certificate SHA-256 digest: f036565ef1350ae653f0abed2b39e7e3814b0a53752f39d86a52e662211d9f44' build/certs.log
+"$tools/aapt" dump badging "$apk" > build/badging.log
+grep -F "package: name='com.drachengame.prototype'" build/badging.log | grep -F "versionName='${APK_VERSION:-0.1.0}'"
+grep -Ex "native-code: 'arm64-v8a'[[:space:]]*" build/badging.log
+size=$(stat -c %s "$apk")
+[ "$size" -lt 50000000 ] || { echo "APK >= 50 MB" >&2; exit 1; }
+echo "APK ok: $size Bytes"

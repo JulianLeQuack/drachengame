@@ -62,6 +62,9 @@ func _run() -> void:
 	await _a7()
 	await _a8()
 	await _a9()
+	await _details()
+	await _spawn_main()
+	await _ticks(5)
 	_a11()
 	print("TESTS: %s (%d Fehler)" % ["OK" if _fails == 0 else "FEHLER", _fails])
 	quit(0 if _fails == 0 else 1)
@@ -362,5 +365,65 @@ func _a11() -> void:
 			if m.albedo_texture.get_width() > 512:
 				big += 1
 	_check("A11", tris <= 50000, "%d Dreiecke (Grenze 50000)" % tris)
+	_check("A17", draws <= 95 and tris <= 50000, "%d statische Draw Calls (Grenze 95)" % draws)
 	_check("A11", draws <= 100, "%d Draw Calls statisch geschätzt (Grenze 100)" % draws)
 	_check("A11", textured == 0 and big == 0, "keine Texturen")
+
+
+func _details() -> void:
+	var face := _player.visual
+	for part in ["Eye", "Brow", "Nose"]:
+		var nodes := face.find_children(part + "*", "MeshInstance3D", true, false)
+		var expected := (
+			Player.C_SKIN
+			if part == "Nose"
+			else (Player.C_SHIRT if part == "Eye" else Player.C_HAIR)
+		)
+		var ok := nodes.size() == (1 if part == "Nose" else 2)
+		for node in nodes:
+			ok = ok and _color_of(node).is_equal_approx(expected) and node.position.z > 0
+		_check("A14", ok, part + ": Anzahl, Farbe und Vorderseite")
+	var world := _main.get_node("World")
+	for path in ["Path", "CrossPath", "HouseAPath", "HouseBPath"]:
+		var mesh := world.get_node(path) as MeshInstance3D
+		var top := mesh.position.y + mesh.get_aabb().end.y
+		_check(
+			"A15",
+			(
+				top <= 0.040001
+				and mesh.find_children("*", "CollisionObject3D", true, false).is_empty()
+			),
+			path + " flach und ohne Kollision"
+		)
+	for house in ["HouseA", "HouseB", "HouseC"]:
+		var trim := world.get_node(house).find_children("Trim*", "MeshInstance3D", true, false)
+		_check(
+			"A16",
+			trim.size() == 1 and trim[0].mesh.get_surface_count() == 1,
+			house + " eine Trim-Oberfläche"
+		)
+	for side: int in [-1, 1]:
+		_place(WorldBuilder.SPAWN)
+		await _ticks(4)
+		_push(Vector2.UP)
+		await _ticks(137)
+		_check(
+			"A14",
+			face.global_basis.z.normalized().dot(Vector3.FORWARD) > 0.99,
+			"Blick in Laufrichtung"
+		)
+		_push(Vector2(side, 0))
+		await _ticks(154)
+		_push(Vector2.UP)
+		await _ticks(85)
+		_release()
+		await _ticks(3)
+		_check(
+			"A15",
+			(
+				_player.indoor
+				and absf(_player.position.x - side * 9) < 0.3
+				and _player.position.z < -4.5
+			),
+			"Vom Start über Querweg ins Haus %d" % side
+		)

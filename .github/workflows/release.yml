@@ -1,0 +1,42 @@
+name: Android Debug
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Tag auf main und neues Release prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' > "$RUNNER_TEMP/tags"
+          if grep -Fxq -- "$GITHUB_REF_NAME" "$RUNNER_TEMP/tags"; then
+            echo "::error::Release existiert bereits"
+            exit 1
+          fi
+      - name: Godot Android-Template installieren
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o templates.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          echo '7a8d14ade489fd4d22f178193021fe8a876a9e51068ed4dde26dac3ae4c59a88  templates.zip' | sha256sum -c -
+          unzip -jo templates.zip templates/android_debug.apk -d "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+      - name: Tests, Export und APK-Prüfung
+        run: bash scripts/release.sh "$GITHUB_REF_NAME"
+      - name: Release mit APK und Prüfsumme erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="build/drachengame-$GITHUB_REF_NAME-debug.apk"
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes "Öffentlicher Debug-Schlüssel. APK nur direkt aus diesem Repository installieren."
