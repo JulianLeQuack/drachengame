@@ -1,4 +1,5 @@
 """A29/A32: check sources before Godot can reuse its import cache."""
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -35,10 +36,20 @@ def check_model(path):
 
 
 root = Path("assets")
+# Only Julian's exact upload and the corresponding optimized mesh (PR #14).
+# This records an exception to A29, not a grant of rights.
+exceptions = {
+    "character/Character.stl": "78887f10acf431004a9452e873855e9b1845e2001a212d6a9d958390d2cd716b",
+    "character/Resident.glb": "f14fbcf7f0b3ef531ca0263ec30b42792f333a7a4f46483c4405ff18f53548c4",
+}
 licenses = {}
 for row in (root / "LICENSES.md").read_text().splitlines():
     fields = [cell.strip() for cell in row.strip("|").split("|")]
-    if len(fields) == 4 and fields[1] and fields[2] in ("CC0", "CC-BY") and "https://" in fields[3]:
+    if len(fields) != 4 or not fields[1] or "https://" not in fields[3]:
+        continue
+    if fields[2] in ("CC0", "CC-BY"):
+        licenses[fields[0]] = fields[2]
+    elif fields[0] in exceptions and fields[2] == "Ungeklärt" and "makerworld.com/de/models/452488-" in fields[3]:
         licenses[fields[0]] = fields[2]
 
 required = {"character/Resident.glb", "world/Cottage.glb", "world/Tiles.glb"}
@@ -55,4 +66,9 @@ for name in sorted(required | files | licenses.keys()):
             check_model(path)
         except (ValueError, KeyError, TypeError, IndexError, struct.error) as error:
             sys.exit(f"A32: {path}: {error}")
+    if licenses[name] == "Ungeklärt":
+        if hashlib.sha256(path.read_bytes()).hexdigest() != exceptions[name]:
+            sys.exit(f"A29: Ausnahme gilt nicht für die geänderte Datei {path}")
+        print(f"A29 AUSNAHME: {path} (PR #14, Lizenz ungeklärt)")
+        continue
     print(f"PASS A29/A32: {path} ({licenses[name]})")
