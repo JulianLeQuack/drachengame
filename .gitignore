@@ -4,3 +4,7 @@
 *.pem
 *.key
 .DS_Store
+.godot/
+build/
+*.apk
+*.aab
