@@ -44,7 +44,8 @@ elif [[ -z ${DISPLAY:-} && -z ${WAYLAND_DISPLAY:-} ]]; then
   exit 1
 fi
 "${display[@]}" "$GODOT" --audio-driver Dummy --rendering-driver opengl3 --import --path . 2>&1 | tee build/import.log
-if grep -qE "^(SCRIPT |SHADER )?ERROR" build/import.log; then exit 1; fi
+if grep -q "^SHADER ERROR" build/import.log; then exit 1; fi
+if grep -qE "^(SCRIPT )?ERROR" build/import.log; then exit 1; fi
 LOG="build/test.log"
 "$GODOT" --headless --fixed-fps 60 --audio-driver Dummy --path . -s tests/run_tests.gd 2>&1 | tee "$LOG"
 grep -q "^TESTS: OK" "$LOG" || { echo "Tests nicht erfolgreich" >&2; exit 1; }
