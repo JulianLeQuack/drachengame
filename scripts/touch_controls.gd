@@ -24,7 +24,11 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F:
+	if event is InputEventScreenTouch:
+		touch_event(event.index, event.position, event.pressed)
+	elif event is InputEventScreenDrag:
+		drag_event(event.index, event.position, event.relative)
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F:
 		toss.emit()
 	elif (
 		event is InputEventMouseButton
@@ -37,10 +41,6 @@ func _input(event: InputEvent) -> void:
 			and not button_rect(0).has_point(event.position)
 		):
 			strike.emit()
-	elif event is InputEventScreenTouch:
-		touch_event(event.index, event.position, event.pressed)
-	elif event is InputEventScreenDrag:
-		drag_event(event.index, event.position, event.relative)
 
 
 func touch_event(index: int, pos: Vector2, pressed: bool) -> void:
