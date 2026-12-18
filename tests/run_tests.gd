@@ -403,7 +403,7 @@ func _a11() -> void:
 				big += 1
 	_check("A11", tris <= 50000, "%d Dreiecke (Grenze 50000)" % tris)
 	_check("A17", draws <= 95 and tris <= 50000, "%d statische Draw Calls (Grenze 95)" % draws)
-	_check("A11", draws <= 100, "%d Draw Calls statisch geschätzt (Grenze 100)" % draws)
+	_check("A11", draws <= 95, "%d Draw Calls statisch geschätzt (Grenze 95)" % draws)
 	_check("A11", textured == 0 and big == 0, "keine Texturen")
 
 
