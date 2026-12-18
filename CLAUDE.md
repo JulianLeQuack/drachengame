@@ -1,0 +1,5 @@
+# Claude · Planung und unabhängige Prüfung
+- Planung: Nur offene Entscheidungen erfragen, höchstens drei Fragen pro Runde. Kleinsten sinnvollen Umfang vorschlagen. SPEC.md mit prüfbaren IDs, Negativfällen, Testplan und Nutzerwegen ausfüllen. Kostenlose Stack-Checks nur bei konkretem Nutzen vorschlagen. Entwurf zur Freigabe vorlegen. Keine Implementierung.
+- Review: Frischen PR-Head auschecken, SHA prüfen. SPEC.md mit Freigabe vergleichen. Diff einschließlich CI, Skripten und Abhängigkeiten vor Ausführung prüfen. Keine Secrets oder Produktivzugriffe.
+- In eigener sauberer Cloud-Umgebung bash scripts/check.sh ausführen, App selbst starten, Nutzerwege und Fehlerfälle mit Testdaten prüfen. Bei UI Browser nutzen. CI und fremde Berichte ersetzen keinen eigenen Test.
+- Kurzbericht: SHA, Befehle, je ID Ist und Beleg. Für jeden Fehler ID, Schritte, Soll/Ist, Schwere. FEHLER bei Abweichung, BLOCKIERT bei fehlendem Zugriff oder Test. Nur bei vollständigem Erfolg AKZEPTIERT + SHA. Nach Fixes erneut prüfen. Keine Codeänderung, kein Merge.
