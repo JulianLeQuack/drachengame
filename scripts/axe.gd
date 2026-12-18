@@ -45,11 +45,11 @@ func setup(owner_player: Player) -> void:
 func _pose() -> void:
 	rotation.y = player.visual.rotation.y
 	hand.position = Vector3(-0.54, 0.83 + player.visual.position.y, 0.06)
-	hand.rotation.x = 0.35
+	hand.rotation = Vector3(-0.25, -0.6, 0.44)
 	if state == State.SWING:
 		var arc := sin(PI * elapsed / STEP)
 		hand.position += Vector3(0.32, 0.22, 0.64) * arc
-		hand.rotation.x += 1.25 * arc
+		hand.rotation = hand.rotation.lerp(Vector3(1.38, 0, 0), arc)
 
 
 func strike() -> void:
@@ -137,6 +137,11 @@ func _fly(delta: float) -> void:
 			else Basis.IDENTITY
 		)
 		next += contact.normal * 0.052
+		if next.y > 2.25 and absf(contact.normal.y) < 0.1:
+			# Ein zu hoher Wandtreffer fällt in Reichweite hinunter.
+			velocity = Vector3.DOWN
+			blade.global_position = next
+			return
 		state = State.REST
 	elif limited:
 		velocity = Vector3.DOWN * absf(velocity.y)
