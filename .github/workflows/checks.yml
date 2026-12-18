@@ -18,15 +18,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check template files
+      - name: Check project files
         run: |
-          for file in AGENTS.md CLAUDE.md SPEC.md scripts/check.sh; do
+          for file in AGENTS.md CLAUDE.md PROJECT.md SPEC.md scripts/check.sh \
+              .github/ISSUE_TEMPLATE/{feature,bug}.yml .github/pull_request_template.md; do
             test -s "$file" || exit 1
           done
           bash -n scripts/check.sh
       - name: Verify acceptance plan and run project checks
-        # Only the original template has no application to test.
-        if: github.repository_id != '1502024588'
         run: |
           if grep -q 'SPEC_PENDING' SPEC.md; then
             echo "::error::SPEC.md zuerst ausfüllen und freigeben."

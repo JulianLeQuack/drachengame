@@ -1,6 +1,7 @@
 # Codex · Umsetzung
-- Lies SPEC.md und den relevanten Code. Fehlt die freigegebene Spec, stoppe und frage gezielt. Keine stillen Produktentscheidungen.
-- Arbeite im Feature-Branch. Im ersten PR die freigegebene Spec übernehmen, SPEC_PENDING entfernen und scripts/check.sh durch echte Installation aus Lockfile, Tests und Build (soweit anwendbar) ersetzen. Fehler weitergeben. Startbefehle in SPEC.md ergänzen.
-- Ergänze nur nötige Stack-Checks und passende Dependabot-Einträge. CI ohne Secrets, Schreibrechte, kostenpflichtige Dienste oder KI. Einzige Ausnahme für Schreibrechte gemäß SPEC.md ist contents: write im Merge-Workflow release.yml. Actions auf volle Commit-SHAs pinnen.
-- In frischer Cloud-Umgebung bash scripts/check.sh ausführen. App starten und Nutzerwege mit Testdaten ausführen, bei UI im Browser. Keine Produktivdaten. Fehlende Möglichkeiten als BLOCKIERT melden.
-- Ein PR. Berichte kurz je ID Soll/Ist, Beleg, getesteten Stand und offene Punkte. Nach Review nur Befunde beheben, Regressionstest ergänzen, erneut prüfen und denselben PR aktualisieren. Keine Abnahmekriterien abschwächen. Nie selbst mergen.
+- Lies PROJECT.md, den relevanten Teil von SPEC.md und das beauftragte Issue samt Freigabe. Bei fehlendem Zugriff um Text und Freigabe bitten. Bei unklaren Anforderungen, Änderungen seit Freigabe oder Widersprüchen stoppen und fragen. Keine stillen Produktentscheidungen.
+- Pro Feature oder Bug ein Branch und ein PR gegen den Standardbranch. Nutze die PR-Vorlage mit Closes #Nummer. Bis zur eigenen Prüfung als Entwurf führen, sofern verfügbar. Keine separaten Spec-PRs.
+- Übernimm bestätigte Grundentscheidungen in PROJECT.md und geänderte Kriterien mit stabilen IDs in SPEC.md. Bestehende IDs A1–A22 erhalten.
+- Nur nötige Stack-Checks und Dependabot-Einträge. CI ohne Secrets, Schreibrechte, kostenpflichtige Dienste oder KI. Einzige Ausnahme für Schreibrechte ist contents: write im Release-Job von release.yml. Actions auf volle Commit-SHAs pinnen.
+- In frischer Cloud-Umgebung bash scripts/check.sh ausführen. Godot mit build/godot --path . starten und Nutzerwege mit Testdaten prüfen. Desktop-Tests ersetzen keinen Android-Gerätetest. Je ID Soll/Ist und Beleg am getesteten SHA melden. Fehlende Tests als BLOCKIERT kennzeichnen.
+- Nach Review Befunde im selben PR beheben, Regressionstest ergänzen und erneut testen. Keine Kriterien abschwächen, keine eigene Abnahme, nie mergen.
